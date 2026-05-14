@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Coffee Maps",
+    "slug": "coffee-maps",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f6f1ea"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coffeemaps.app"
+    },
+    "android": {
+      "package": "com.coffeemaps.app"
+    },
+    "plugins": [
+      "expo-image-picker"
+    ]
+  }
+}
