@@ -7,8 +7,8 @@ import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SegmentedTabs } from "../components/UI";
 import { CalendarScreen } from "../screens/CalendarScreen";
-import { CafeFootprintScreen, CafeShopScreen } from "../screens/cafe/CafeScreens";
-import { CheckinDetailScreen, CheckinEditorScreen, ProductDetailScreen, ProductEditorScreen, ShopDetailScreen, ShopEditorScreen } from "../screens/cafe/CafeDetailScreens";
+import { CafeFootprintScreen, CafeMapScreen, CafeShopScreen } from "../screens/cafe/CafeScreens";
+import { CafeImagesScreen, CheckinDetailScreen, CheckinEditorScreen, CheckinImagesScreen, ProductDetailScreen, ProductEditorScreen, ShopDetailScreen, ShopEditorScreen } from "../screens/cafe/CafeDetailScreens";
 import { ComposeScreen } from "../screens/ComposeScreen";
 import { GalleryScreen } from "../screens/GalleryScreen";
 import { DiaryDetailScreen, DiaryEditorScreen, HandmadeDiaryScreen, HandmadeReviewScreen, ReviewDetailScreen, ReviewEditorScreen } from "../screens/handmade/HandmadeScreens";
@@ -60,12 +60,13 @@ function CafeNavigator() {
       <SegmentedTabs
         items={[
           { key: "FootPrint", label: "打卡" },
-          { key: "Shop", label: "店铺" }
+          { key: "Shop", label: "店铺" },
+          { key: "Map", label: "地图" }
         ]}
         activeKey={activeTab}
         onChange={setActiveTab}
       />
-      {activeTab === "FootPrint" ? <CafeFootprintScreen /> : <CafeShopScreen />}
+      {activeTab === "FootPrint" ? <CafeFootprintScreen /> : activeTab === "Shop" ? <CafeShopScreen /> : <CafeMapScreen />}
     </View>
   );
 }
@@ -159,6 +160,8 @@ export function RootNavigator() {
         <RootStack.Screen name="ComposeModal" component={ComposeScreen} options={{ presentation: "transparentModal", animation: "fade" }} />
         <RootStack.Screen name="CheckinDetail" component={CheckinDetailScreen} />
         <RootStack.Screen name="CheckinEdit" component={CheckinEditorScreen} />
+        <RootStack.Screen name="CheckinImages" component={CheckinImagesScreen} />
+        <RootStack.Screen name="CafeImages" component={CafeImagesScreen} />
         <RootStack.Screen name="ShopDetail" component={ShopDetailScreen} />
         <RootStack.Screen name="ShopEdit" component={ShopEditorScreen} />
         <RootStack.Screen name="ProductDetail" component={ProductDetailScreen} />

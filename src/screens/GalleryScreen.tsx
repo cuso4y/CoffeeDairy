@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Card, Chip, EmptyState, PageHeader, Screen, SmartImage } from "../components/UI";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Card, EmptyState, Label, PageHeader, Screen, SelectField, SmartImage } from "../components/UI";
 import { getStoredImageUri } from "../lib/imageStore";
 import { useAppStore } from "../store/AppStore";
 import { buildGalleryGroups } from "../store/selectors";
@@ -12,29 +12,48 @@ const modes: GalleryGroupMode[] = ["日期", "类型", "店铺", "商品", "器�
 export function GalleryScreen() {
   const { state } = useAppStore();
   const [mode, setMode] = useState<GalleryGroupMode>("日期");
-  const groups = useMemo(() => buildGalleryGroups(state, mode), [mode, state]);
+  const [sortOrder, setSortOrder] = useState<"最新优先" | "最早优先">("最新优先");
+  const groups = useMemo(() => {
+    const built = buildGalleryGroups(state, mode);
+    return Object.fromEntries(
+      Object.entries(built).map(([key, items]) => [
+        key,
+        [...items].sort((a, b) => (
+          sortOrder === "最新优先"
+            ? b.image.createdAt.localeCompare(a.image.createdAt)
+            : a.image.createdAt.localeCompare(b.image.createdAt)
+        ))
+      ])
+    );
+  }, [mode, sortOrder, state]);
   const entries = Object.entries(groups);
 
   return (
     <View style={styles.page}>
-      <PageHeader title="图库（按日期分组）" />
+      <PageHeader title={`图库（按${mode}分组）`} />
       <Screen topInset={false}>
         <Card>
-          <Text style={styles.filterTitle}>分组方式</Text>
-          <View style={styles.filterRow}>
-            {modes.map((item) => (
-              <Chip key={item} label={item} active={item === mode} onPress={() => setMode(item)} />
-            ))}
-          </View>
+          <Label>分组方式</Label>
+          <SelectField value={mode} options={modes.map((item) => ({ label: item, value: item }))} onChange={setMode} />
+          <Label>排序方式</Label>
+          <SelectField
+            value={sortOrder}
+            options={[
+              { label: "最新优先", value: "最新优先" },
+              { label: "最早优先", value: "最早优先" }
+            ]}
+            onChange={setSortOrder}
+          />
         </Card>
         {entries.length ? entries.map(([title, items]) => (
           <View key={title} style={styles.groupBlock}>
             <Text style={styles.groupTitle}>{title}</Text>
             <View style={styles.grid}>
               {items.map((item) => (
-                <View key={`${title}-${item.image.path}-${item.image.createdAt}`} style={styles.tileWrap}>
+                <Pressable key={`${title}-${item.image.path}-${item.image.createdAt}`} style={styles.tileWrap}>
                   <SmartImage uri={getStoredImageUri(item.image.path)} style={styles.tile} icon="images-outline" />
-                </View>
+                  {item.image.tags.length ? <Text numberOfLines={1} style={styles.tagBadge}>{item.image.tags[0]}</Text> : null}
+                </Pressable>
               ))}
             </View>
           </View>
@@ -48,16 +67,6 @@ const styles = StyleSheet.create({
   page: {
     flex: 1,
     backgroundColor: colors.background
-  },
-  filterTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.text
-  },
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm
   },
   groupBlock: {
     gap: spacing.md
@@ -73,11 +82,26 @@ const styles = StyleSheet.create({
     gap: 10
   },
   tileWrap: {
-    width: "18.4%"
+    width: "18.4%",
+    position: "relative"
   },
   tile: {
     width: "100%",
     aspectRatio: 1,
     borderRadius: 8
+  },
+  tagBadge: {
+    position: "absolute",
+    right: 4,
+    top: 4,
+    maxWidth: "80%",
+    overflow: "hidden",
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    backgroundColor: "rgba(31, 27, 22, 0.72)",
+    color: "white",
+    fontSize: 9,
+    fontWeight: "700"
   }
 });

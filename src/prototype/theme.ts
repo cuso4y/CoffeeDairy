@@ -30,10 +30,10 @@ export const ui = {
     canvasMinHeight: 844
   },
   typography: {
-    title: 18,
-    section: 14,
-    body: 13,
-    helper: 11,
+    title: 20,
+    section: 15,
+    body: 14,
+    helper: 12,
     footer: 10
   },
   fonts: {

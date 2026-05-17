@@ -1,5 +1,5 @@
 import { formatMonthKey } from "../lib/format";
-import { AppState, GalleryGroupMode, HandmadeReview, ReviewCategory } from "../types";
+import { AppState, GalleryGroupMode, HandmadeReview, ImageRef, ReviewCategory } from "../types";
 
 export function getShopByToken(state: AppState, token?: string) {
   return state.shops.find((shop) => shop.token === token);
@@ -45,6 +45,39 @@ export function getAverageRating(review: HandmadeReview) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+export function getShopGalleryImages(state: AppState, shopToken: string) {
+  const shop = getShopByToken(state, shopToken);
+  const cover = shop?.titleImage ? [{ path: shop.titleImage, tags: ["店景"], createdAt: shop.createdAt } as ImageRef] : [];
+  const manual = (shop?.manualGallery || []).map((path) => ({ path, tags: ["店景"], createdAt: shop?.createdAt || new Date().toISOString() } as ImageRef));
+  const checkinImages = getShopCheckins(state, shopToken).flatMap((checkin) => checkin.images);
+  return uniqueImagesByPath([...cover, ...manual, ...checkinImages]);
+}
+
+export function getProductGalleryImages(state: AppState, productToken: string) {
+  const product = getProductByToken(state, productToken);
+  const cover = product?.image ? [{ path: product.image, tags: ["商品名"], linkedProductToken: productToken, createdAt: product.createdAt } as ImageRef] : [];
+  const manual = (product?.manualGallery || []).map((path) => ({ path, tags: ["商品名"], linkedProductToken: productToken, createdAt: product?.createdAt || new Date().toISOString() } as ImageRef));
+  const linked = state.checkins.flatMap((checkin) => checkin.images.filter((image) => image.linkedProductToken === productToken));
+  return uniqueImagesByPath([...cover, ...manual, ...linked]);
+}
+
+export function getReviewGalleryImages(review: HandmadeReview) {
+  const images = [
+    ...(review.image ? [{ path: review.image, tags: ["器具"], linkedReviewToken: review.token, createdAt: review.createdAt } as ImageRef] : []),
+    ...review.gallery.map((path) => ({ path, tags: ["器具"], linkedReviewToken: review.token, createdAt: review.createdAt } as ImageRef))
+  ];
+  return uniqueImagesByPath(images);
+}
+
+function uniqueImagesByPath(images: ImageRef[]) {
+  const seen = new Set<string>();
+  return images.filter((image) => {
+    if (seen.has(image.path)) return false;
+    seen.add(image.path);
+    return true;
+  });
+}
+
 export function filterReviewsByCategory(reviews: HandmadeReview[], category: ReviewCategory | "全部") {
   if (category === "全部") {
     return reviews;
@@ -54,6 +87,28 @@ export function filterReviewsByCategory(reviews: HandmadeReview[], category: Rev
 
 export function buildGalleryGroups(state: AppState, mode: GalleryGroupMode) {
   const images = [
+    ...state.shops.flatMap((shop) =>
+      [shop.titleImage, ...shop.manualGallery].filter(Boolean).map((path) => ({
+        image: { path: path as string, tags: ["店景"], createdAt: shop.createdAt } as ImageRef,
+        type: "Cafe 店铺图片",
+        checkinToken: undefined,
+        shopToken: shop.token,
+        productToken: undefined,
+        diaryToken: undefined,
+        reviewToken: undefined
+      }))
+    ),
+    ...state.products.flatMap((product) =>
+      [product.image, ...product.manualGallery].filter(Boolean).map((path) => ({
+        image: { path: path as string, tags: ["商品名"], linkedProductToken: product.token, createdAt: product.createdAt } as ImageRef,
+        type: "Cafe 商品图片",
+        checkinToken: undefined,
+        shopToken: product.shopToken,
+        productToken: product.token,
+        diaryToken: undefined,
+        reviewToken: undefined
+      }))
+    ),
     ...state.checkins.flatMap((checkin) =>
       checkin.images.map((image) => ({
         image,
@@ -63,6 +118,17 @@ export function buildGalleryGroups(state: AppState, mode: GalleryGroupMode) {
         productToken: image.linkedProductToken,
         diaryToken: undefined,
         reviewToken: undefined
+      }))
+    ),
+    ...state.reviews.flatMap((review) =>
+      [review.image, ...review.gallery].filter(Boolean).map((path) => ({
+        image: { path: path as string, tags: [review.category === "咖啡豆" ? "咖啡豆" : "器具"], linkedReviewToken: review.token, createdAt: review.createdAt } as ImageRef,
+        type: "HandMade 评测图片",
+        checkinToken: undefined,
+        shopToken: undefined,
+        productToken: undefined,
+        diaryToken: undefined,
+        reviewToken: review.token
       }))
     ),
     ...state.diaries.flatMap((diary) =>
@@ -76,9 +142,17 @@ export function buildGalleryGroups(state: AppState, mode: GalleryGroupMode) {
         reviewToken: image.linkedReviewToken
       }))
     )
-  ];
+  ].sort((a, b) => b.image.createdAt.localeCompare(a.image.createdAt));
 
-  return images.reduce<Record<string, typeof images>>((groups, item) => {
+  // 全局去重：同一 path 的图片只保留第一次出现
+  const seen = new Set<string>();
+  const deduped = images.filter((item) => {
+    if (seen.has(item.image.path)) return false;
+    seen.add(item.image.path);
+    return true;
+  });
+
+  return deduped.reduce<Record<string, typeof deduped>>((groups, item) => {
     let key = "未分组";
     if (mode === "日期") key = formatMonthKey(item.image.createdAt);
     if (mode === "类型") key = item.type;

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ComponentProps, PropsWithChildren, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing } from "../theme";
 
@@ -40,11 +40,19 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function SectionTitle({ children, trailing }: PropsWithChildren<{ trailing?: string }>) {
+export function SectionTitle({ children, trailing, onTrailingPress }: PropsWithChildren<{ trailing?: string; onTrailingPress?: () => void }>) {
   return (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>{children}</Text>
-      {trailing ? <Text style={styles.sectionTrailing}>{trailing}</Text> : null}
+      {trailing ? (
+        onTrailingPress ? (
+          <Pressable onPress={onTrailingPress}>
+            <Text style={[styles.sectionTrailing, { color: colors.accent }]}>{trailing}</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.sectionTrailing}>{trailing}</Text>
+        )
+      ) : null}
     </View>
   );
 }
@@ -59,6 +67,59 @@ export function HelperText({ children }: PropsWithChildren) {
 
 export function Field(props: ComponentProps<typeof TextInput>) {
   return <TextInput placeholderTextColor="#a29b93" {...props} style={[styles.input, props.style]} />;
+}
+
+export function SelectField<T extends string>({
+  value,
+  options,
+  placeholder = "请选择",
+  onChange,
+  style
+}: {
+  value?: T;
+  options: Array<{ label: string; value: T; description?: string }>;
+  placeholder?: string;
+  onChange: (value: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+
+  const selectValue = (nextValue: T) => {
+    onChange(nextValue);
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} style={[styles.selectField, style]}>
+        <Text numberOfLines={1} style={[styles.selectFieldText, !selected && styles.selectPlaceholder]}>
+          {selected?.label || placeholder}
+        </Text>
+        <Ionicons name="chevron-down" size={16} color={colors.muted} />
+      </Pressable>
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
+          <Pressable style={styles.optionSheet}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {options.map((option) => {
+                const active = option.value === value;
+                return (
+                  <Pressable key={option.value} onPress={() => selectValue(option.value)} style={styles.optionRow}>
+                    <View style={styles.optionTextBlock}>
+                      <Text style={[styles.optionLabel, active && styles.optionLabelActive]}>{option.label}</Text>
+                      {option.description ? <Text numberOfLines={1} style={styles.optionDescription}>{option.description}</Text> : null}
+                    </View>
+                    {active ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
 }
 
 export function Chip({
@@ -264,6 +325,67 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     color: colors.text,
     backgroundColor: colors.surface
+  },
+  selectField: {
+    minHeight: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm
+  },
+  selectFieldText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.text
+  },
+  selectPlaceholder: {
+    color: "#a29b93"
+  },
+  modalBackdrop: {
+    flex: 1,
+    padding: spacing.lg,
+    backgroundColor: "rgba(31, 27, 22, 0.32)",
+    justifyContent: "center"
+  },
+  optionSheet: {
+    maxHeight: "72%",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    overflow: "hidden"
+  },
+  optionRow: {
+    minHeight: 52,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md
+  },
+  optionTextBlock: {
+    flex: 1,
+    gap: 3
+  },
+  optionLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.text
+  },
+  optionLabelActive: {
+    color: colors.accent
+  },
+  optionDescription: {
+    fontSize: 12,
+    color: colors.muted
   },
   chip: {
     flexDirection: "row",

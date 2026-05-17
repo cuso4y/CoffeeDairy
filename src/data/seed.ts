@@ -40,6 +40,7 @@ export const seedState: AppState = {
       name: "燕麦拿铁",
       price: 34,
       note: "奶泡细腻，尾段有坚果调。",
+      tags: ["经典奶咖", "推荐"],
       image: undefined,
       manualGallery: [],
       createdAt: "2026-05-01T10:10:00.000Z"
@@ -50,6 +51,7 @@ export const seedState: AppState = {
       name: "SOE 浓缩",
       price: 26,
       note: "酸甜明亮，尾韵干净。",
+      tags: ["意式", "推荐"],
       image: undefined,
       manualGallery: [],
       createdAt: "2026-04-22T09:40:00.000Z"

@@ -135,6 +135,78 @@ export const reviews = [
       ["性价比", 5],
       ["推荐度", 5]
     ]
+  },
+  {
+    id: "ethiopia-beans",
+    name: "埃塞俄比亚 日晒",
+    brand: "日晒豆",
+    category: "咖啡豆评测",
+    channel: "本地烘焙店",
+    price: "¥88",
+    date: "2026-03-20",
+    cover: mockAssets.coffee2,
+    note: "莓果调性清楚，入口甜感明显，适合手冲。",
+    ratings: [
+      ["香气", 5],
+      ["甜感", 5],
+      ["干净度", 4],
+      ["层次", 4],
+      ["推荐度", 5]
+    ]
+  },
+  {
+    id: "cold-brew-liquid",
+    name: "冷萃咖啡液",
+    brand: "咖啡液",
+    category: "咖啡液评测",
+    channel: "便利店",
+    price: "¥19",
+    date: "2026-04-02",
+    cover: mockAssets.coffee1,
+    note: "方便快速，浓度稳定，适合加奶。",
+    ratings: [
+      ["便利性", 5],
+      ["浓度", 4],
+      ["甜感", 3],
+      ["性价比", 4],
+      ["推荐度", 4]
+    ]
+  },
+  {
+    id: "brew-powder",
+    name: "挂耳咖啡粉",
+    brand: "挂耳",
+    category: "咖啡粉评测",
+    channel: "线上店铺",
+    price: "¥49",
+    date: "2026-04-12",
+    cover: mockAssets.shop2,
+    note: "香气直接，萃取稳定，适合办公室。",
+    ratings: [
+      ["香气", 4],
+      ["稳定性", 4],
+      ["易用程度", 5],
+      ["性价比", 4],
+      ["推荐度", 4]
+    ]
+  },
+  {
+    id: "ready-drink",
+    name: "成品拿铁",
+    brand: "即饮咖啡",
+    category: "成品咖啡评测",
+    channel: "超市",
+    price: "¥16",
+    date: "2026-04-18",
+    cover: mockAssets.coffee1,
+    note: "奶味偏重，甜度适中，冰饮更合适。",
+    ratings: [
+      ["风味", 4],
+      ["甜度", 4],
+      ["便利性", 5],
+      ["性价比", 3],
+      ["推荐度", 4]
+    ]
   }
 ];
 

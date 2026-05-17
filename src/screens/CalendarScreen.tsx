@@ -9,6 +9,18 @@ import { colors, spacing } from "../theme";
 
 const weekLabels = ["一", "二", "三", "四", "五", "六", "日"];
 
+function dateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDayTitle(key: string) {
+  const [year, month, day] = key.split("-");
+  return `${year}年${month}月${day}日 记录`;
+}
+
 function monthDays(anchor: Date) {
   const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
   return Array.from({ length: last.getDate() }, (_, index) => new Date(anchor.getFullYear(), anchor.getMonth(), index + 1));
@@ -23,7 +35,7 @@ function leadingEmptyCells(anchor: Date) {
 export function CalendarScreen({ navigation }: any) {
   const { state } = useAppStore();
   const [month, setMonth] = useState(new Date());
-  const [selectedDay, setSelectedDay] = useState(new Date().toISOString().slice(0, 10));
+  const [selectedDay, setSelectedDay] = useState(dateKey(new Date()));
   const days = useMemo(() => monthDays(month), [month]);
   const leadingDays = useMemo(() => leadingEmptyCells(month), [month]);
 
@@ -70,7 +82,7 @@ export function CalendarScreen({ navigation }: any) {
               <View key={`empty-${index}`} style={styles.emptyCell} />
             ))}
             {days.map((day) => {
-              const key = day.toISOString().slice(0, 10);
+              const key = dateKey(day);
               const dayItems = records.filter((record) => record.date === key);
               const active = selectedDay === key;
               return (
@@ -87,7 +99,7 @@ export function CalendarScreen({ navigation }: any) {
         </Card>
 
         <Card>
-          <Text style={styles.detailHeading}>{`${selectedDay.replaceAll("-", "年").replace("年", "年").replace(/年(\d{2})年(\d{2})/, "年$1月$2日")} 记录`}</Text>
+          <Text style={styles.detailHeading}>{formatDayTitle(selectedDay)}</Text>
           {dayRecords.length ? dayRecords.map((record) => (
             <Pressable
               key={`${record.type}-${record.time}`}
@@ -147,11 +159,14 @@ const styles = StyleSheet.create({
     width: "13.5%",
     aspectRatio: 1,
     borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 6
   },
   dayCellActive: {
+    borderColor: colors.accent,
     backgroundColor: colors.accentSoft
   },
   dayNumber: {
@@ -160,7 +175,7 @@ const styles = StyleSheet.create({
   },
   dayNumberActive: {
     color: colors.accent,
-    fontWeight: "700"
+    fontWeight: "600"
   },
   markRow: {
     flexDirection: "row",

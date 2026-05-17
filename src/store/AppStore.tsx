@@ -39,10 +39,29 @@ function upsert<T extends { token: string }>(items: T[], incoming: T) {
   return next;
 }
 
+function normalizeState(incoming: AppState): AppState {
+  return {
+    ...incoming,
+    shops: incoming.shops.map((shop) => ({ ...shop, manualGallery: shop.manualGallery || [] })),
+    products: incoming.products.map((product) => ({
+      ...product,
+      tags: product.tags || [],
+      manualGallery: product.manualGallery || []
+    })),
+    checkins: incoming.checkins.map((checkin) => ({
+      ...checkin,
+      productTokens: checkin.productTokens || [],
+      images: checkin.images || []
+    })),
+    reviews: incoming.reviews.map((review) => ({ ...review, gallery: review.gallery || [] })),
+    diaries: incoming.diaries.map((diary) => ({ ...diary, images: diary.images || [], parameters: diary.parameters || [] }))
+  };
+}
+
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "loaded":
-      return action.payload;
+      return normalizeState(action.payload);
     case "saveShop":
       return { ...state, shops: upsert(state.shops, action.payload) };
     case "deleteShop": {

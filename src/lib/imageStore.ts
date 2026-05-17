@@ -1,5 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
+import { AppState } from "../types";
 
 const IMAGE_ROOT = `${FileSystem.documentDirectory}CoffeeMaps/images/originals/`;
 
@@ -50,4 +51,37 @@ export async function pickAndStoreImage() {
 
   await FileSystem.copyAsync({ from: asset.uri, to: target });
   return fileName;
+}
+
+/**
+ * 检查某张图片是否还被任何实体引用。
+ */
+export function isImageReferenced(state: AppState, fileName: string): boolean {
+  for (const shop of state.shops) {
+    if (shop.titleImage === fileName || shop.manualGallery.includes(fileName)) return true;
+  }
+  for (const product of state.products) {
+    if (product.image === fileName || product.manualGallery.includes(fileName)) return true;
+  }
+  for (const checkin of state.checkins) {
+    if (checkin.images.some((img) => img.path === fileName)) return true;
+  }
+  for (const review of state.reviews) {
+    if (review.image === fileName || review.gallery.includes(fileName)) return true;
+  }
+  for (const diary of state.diaries) {
+    if (diary.images.some((img) => img.path === fileName)) return true;
+  }
+  return false;
+}
+
+/**
+ * 物理删除图片文件。仅在调用方确认无引用后调用。
+ */
+export async function deleteImageFile(fileName: string) {
+  const target = `${IMAGE_ROOT}${fileName}`;
+  const info = await FileSystem.getInfoAsync(target);
+  if (info.exists) {
+    await FileSystem.deleteAsync(target, { idempotent: true });
+  }
 }

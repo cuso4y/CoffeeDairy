@@ -17,6 +17,8 @@ export type ImageTag =
   | "手冲过程"
   | "成品";
 
+export type ProductTag = "经典奶咖" | "手冲" | "意式" | "特调" | "推荐" | "季节限定";
+
 export type ImageRef = {
   path: string;
   tags: ImageTag[];
@@ -41,6 +43,7 @@ export type CafeProduct = {
   name: string;
   price?: number;
   note: string;
+  tags: ProductTag[];
   image?: string;
   manualGallery: string[];
   createdAt: string;
