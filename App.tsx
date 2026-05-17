@@ -1,16 +1,13 @@
 import "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { RootNavigator } from "./src/navigation/RootNavigator";
-import { AppProvider } from "./src/store/AppStore";
+import { CoffeeAppPrototype } from "./src/prototype/CoffeeAppPrototype";
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </AppProvider>
+      <StatusBar style="dark" />
+      <CoffeeAppPrototype />
     </SafeAreaProvider>
   );
 }

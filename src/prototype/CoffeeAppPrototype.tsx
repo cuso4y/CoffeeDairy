@@ -33,6 +33,7 @@ type AppData = {
 type OverlayScreen =
   | { screen: "checkin-detail"; id: string }
   | { screen: "checkin-edit"; id?: string }
+  | { screen: "checkin-images"; id: string }
   | { screen: "shop-detail"; id: string }
   | { screen: "shop-edit"; id?: string }
   | { screen: "product-detail"; id: string }
@@ -353,9 +354,11 @@ function renderOverlay(
 ) {
   switch (overlay.screen) {
     case "checkin-detail":
-      return <CheckinDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "checkin-edit", id: overlay.id })} onOpenProduct={(id) => push({ screen: "product-detail", id })} onOpenShop={(id) => push({ screen: "shop-detail", id })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
+      return <CheckinDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "checkin-edit", id: overlay.id })} onOpenProduct={(id) => push({ screen: "product-detail", id })} onOpenShop={(id) => push({ screen: "shop-detail", id })} onOpenAllImages={() => push({ screen: "checkin-images", id: overlay.id })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "checkin-edit":
       return <CheckinEditPage data={data} id={overlay.id} onBack={pop} onSave={(row) => { actions.saveCheckin(row); pop(); }} onDelete={(id) => { actions.deleteCheckin(id); pop(); }} />;
+    case "checkin-images":
+      return <CheckinImagesPage data={data} id={overlay.id} onBack={pop} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "shop-detail":
       return <ShopDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "shop-edit", id: overlay.id })} onOpenCheckin={(id) => push({ screen: "checkin-detail", id })} onOpenProduct={(id) => push({ screen: "product-detail", id })} onAddProduct={() => push({ screen: "product-edit", shopId: overlay.id })} onOpenAll={(group) => push({ screen: "gallery-full", filter: "店铺", group })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "shop-edit":
@@ -492,6 +495,7 @@ function CheckinDetailPage({
   onEdit,
   onOpenProduct,
   onOpenShop,
+  onOpenAllImages,
   onOpenPreview
 }: {
   data: AppData;
@@ -500,6 +504,7 @@ function CheckinDetailPage({
   onEdit: () => void;
   onOpenProduct: (id: string) => void;
   onOpenShop: (id: string) => void;
+  onOpenAllImages: () => void;
   onOpenPreview: (images: GalleryImage[], index: number) => void;
 }) {
   const item = data.checkins.find((row) => row.id === id) || data.checkins[0];
@@ -518,12 +523,29 @@ function CheckinDetailPage({
 
   return (
     <>
-      <PageHeader title="打卡详情页" left="back" onLeft={onBack} rightIcons={[{ icon: "create-outline", onPress: onEdit }, { icon: "link-outline", onPress: () => undefined }]} />
+      <PageHeader title="打卡详情页" left="back" onLeft={onBack} rightIcons={[{ icon: "create-outline", onPress: onEdit }]} />
       <ScreenBody>
         <View style={styles.sectionBlock}>
-          <Pressable onPress={() => shop && onOpenShop(shop.id)}>
-            <Text style={styles.pageTitle}>{shop?.name || "已删除店铺"}</Text>
-          </Pressable>
+          <SectionTitle>打卡店铺</SectionTitle>
+          {shop ? (
+            <Pressable onPress={() => onOpenShop(shop.id)} style={styles.checkinShopCard}>
+              <ImageTile source={shop.cover} width={72} ratio={1} />
+              <View style={styles.timelineInfo}>
+                <Text style={styles.pageTitle}>{shop.name}</Text>
+                <Text style={styles.helperText}>{shop.address}</Text>
+                <View style={styles.inlineMeta}>
+                  <Text style={styles.helperText}>{`访问次数 ${shop.visits}`}</Text>
+                  <Ionicons name="chevron-forward" size={14} color={ui.colors.subtext} />
+                </View>
+              </View>
+            </Pressable>
+          ) : (
+            <Text style={styles.pageTitle}>已删除店铺</Text>
+          )}
+        </View>
+
+        <View style={styles.sectionBlock}>
+          <SectionTitle>打卡时间</SectionTitle>
           <View style={styles.inlineMeta}>
             <Ionicons name="time-outline" size={12} color={ui.colors.subtext} />
             <Text style={styles.helperText}>{`${item.date} ${item.time}`}</Text>
@@ -531,32 +553,80 @@ function CheckinDetailPage({
         </View>
 
         <View style={styles.sectionBlock}>
-          <SectionTitle>本次商品</SectionTitle>
+          <SectionTitle>打卡商品</SectionTitle>
           <View style={styles.productRow}>
-            {currentProducts.map((product) => (
+            {currentProducts.length ? currentProducts.map((product) => (
               <Pressable key={product.id} onPress={() => onOpenProduct(product.id)} style={styles.detailProductCard}>
                 <ImageTile source={product.cover} ratio={1} />
                 <Text style={styles.helperTitle}>{product.name}</Text>
                 <Text style={styles.helperText}>{product.price}</Text>
               </Pressable>
-            ))}
+            )) : <Text style={styles.helperText}>未关联商品</Text>}
           </View>
         </View>
 
         <View style={styles.sectionBlock}>
-          <SectionTitle>打卡图片</SectionTitle>
+          <Pressable onPress={onOpenAllImages}>
+            <SectionTitle trailing="查看全部">{`打卡图片（${item.gallery.length}）`}</SectionTitle>
+          </Pressable>
           <View style={styles.thumbRow}>
-            {item.gallery.map((image, index) => (
+            {item.gallery.slice(0, 5).map((image, index) => (
               <Pressable key={index} onPress={() => onOpenPreview(galleryImages, index)}>
                 <ImageTile source={image} width={76} ratio={1} />
               </Pressable>
             ))}
+            {item.gallery.length > 5 ? (
+              <Pressable onPress={onOpenAllImages} style={styles.moreThumb}>
+                <Text style={styles.moreText}>{`+${item.gallery.length - 5}`}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
 
         <View style={styles.sectionBlock}>
-          <SectionTitle>评价</SectionTitle>
+          <SectionTitle>打卡评价</SectionTitle>
           <Text style={styles.bodyText}>{item.note}</Text>
+        </View>
+      </ScreenBody>
+    </>
+  );
+}
+
+function CheckinImagesPage({
+  data,
+  id,
+  onBack,
+  onOpenPreview
+}: {
+  data: AppData;
+  id: string;
+  onBack: () => void;
+  onOpenPreview: (images: GalleryImage[], index: number) => void;
+}) {
+  const item = data.checkins.find((row) => row.id === id) || data.checkins[0];
+  const shop = data.shops.find((row) => row.id === item.shopId);
+  const images = item.gallery.map((source, index) => ({
+    id: `${item.id}-${index}`,
+    source,
+    title: shop?.name || "已删除店铺",
+    subtitle: `${item.date} ${item.time}`,
+    group: formatMonthKey(item.date.slice(0, 7)),
+    type: "咖啡店" as const,
+    tags: ["打卡"],
+    target: { screen: "checkin-detail", id: item.id } as OverlayScreen
+  }));
+
+  return (
+    <>
+      <PageHeader title="打卡图片" left="back" onLeft={onBack} />
+      <ScreenBody>
+        <View style={styles.galleryGridWrap}>
+          {images.map((image, index) => (
+            <Pressable key={image.id} onPress={() => onOpenPreview(images, index)} style={styles.galleryTile}>
+              <ImageTile source={image.source} width={104} ratio={1} />
+              <View style={styles.galleryBadge}><Ionicons name="pricetag-outline" size={10} color={ui.colors.red} /></View>
+            </Pressable>
+          ))}
         </View>
       </ScreenBody>
     </>
@@ -1836,11 +1906,22 @@ const styles = StyleSheet.create({
   },
   productRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12
   },
   detailProductCard: {
     width: 72,
     gap: 6
+  },
+  checkinShopCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 10,
+    borderRadius: 16,
+    backgroundColor: ui.colors.card,
+    borderWidth: 1,
+    borderColor: ui.colors.border
   },
   helperTitle: {
     fontSize: 12,
