@@ -273,7 +273,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    width: 54
+    width: 54,
+    minHeight: 44
   },
   navLabel: {
     fontSize: ui.typography.footer,

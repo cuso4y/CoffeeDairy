@@ -13,9 +13,11 @@ export const shops = [
     name: "M Stand 上海静安店",
     address: "上海市静安区南京西路 789 号",
     city: "上海",
+    province: "上海市",
     area: "静安区",
     visits: 12,
     cover: mockAssets.shop1,
+    note: "门头很干净，下午光线非常好，燕麦拿铁是招牌。",
     gallery: [mockAssets.shop1, mockAssets.shop2, mockAssets.shop3, mockAssets.coffee1, mockAssets.coffee2]
   },
   {
@@ -23,9 +25,11 @@ export const shops = [
     name: "% Arabica 外滩店",
     address: "上海市黄浦区中山东一路",
     city: "上海",
+    province: "上海市",
     area: "黄浦区",
     visits: 8,
     cover: mockAssets.shop2,
+    note: "",
     gallery: [mockAssets.shop2, mockAssets.shop1, mockAssets.coffee2]
   },
   {
@@ -33,9 +37,11 @@ export const shops = [
     name: "Peet's Coffee 国金中心店",
     address: "上海市浦东新区世纪大道",
     city: "上海",
+    province: "上海市",
     area: "浦东新区",
     visits: 5,
     cover: mockAssets.shop3,
+    note: "",
     gallery: [mockAssets.shop3, mockAssets.shop1, mockAssets.coffee1]
   },
   {
@@ -43,9 +49,11 @@ export const shops = [
     name: "Manner Coffee 陕西南路店",
     address: "上海市徐汇区陕西南路",
     city: "上海",
+    province: "上海市",
     area: "徐汇区",
     visits: 7,
     cover: mockAssets.shop1,
+    note: "",
     gallery: [mockAssets.shop1, mockAssets.coffee1, mockAssets.shop2]
   },
   {
@@ -53,17 +61,19 @@ export const shops = [
     name: "Grid Coffee 愚园路店",
     address: "上海市长宁区愚园路",
     city: "上海",
+    province: "上海市",
     area: "长宁区",
     visits: 3,
     cover: mockAssets.shop3,
+    note: "",
     gallery: [mockAssets.shop3, mockAssets.coffee2, mockAssets.shop2]
   }
 ];
 
 export const products = [
-  { id: "latte", shopId: "mstand", name: "拿铁", price: "¥36", purchases: 8, cover: mockAssets.coffee1, gallery: [mockAssets.shop1, mockAssets.shop2, mockAssets.shop3, mockAssets.coffee1, mockAssets.coffee2] },
-  { id: "oat", shopId: "mstand", name: "燕麦拿铁", price: "¥38", purchases: 6, cover: mockAssets.coffee2, gallery: [mockAssets.coffee2, mockAssets.coffee1, mockAssets.shop1] },
-  { id: "dirty", shopId: "mstand", name: "Dirty", price: "¥34", purchases: 4, cover: mockAssets.coffee1, gallery: [mockAssets.coffee1, mockAssets.shop3] }
+  { id: "latte", shopId: "mstand", name: "拿铁", price: "¥36", purchases: 8, cover: mockAssets.coffee1, tags: ["经典奶咖", "推荐"], gallery: [mockAssets.shop1, mockAssets.shop2, mockAssets.shop3, mockAssets.coffee1, mockAssets.coffee2] },
+  { id: "oat", shopId: "mstand", name: "燕麦拿铁", price: "¥38", purchases: 6, cover: mockAssets.coffee2, tags: [], gallery: [mockAssets.coffee2, mockAssets.coffee1, mockAssets.shop1] },
+  { id: "dirty", shopId: "mstand", name: "Dirty", price: "¥34", purchases: 4, cover: mockAssets.coffee1, tags: [], gallery: [mockAssets.coffee1, mockAssets.shop3] }
 ];
 
 export const checkins = [
