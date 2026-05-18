@@ -397,8 +397,8 @@ const styles = StyleSheet.create({
     color: ui.colors.text
   },
   headerIcon: {
-    width: 24,
-    height: 24,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#efb8b2",
+    borderColor: ui.colors.red + "40",
     backgroundColor: ui.colors.card,
     alignItems: "center",
     justifyContent: "center",

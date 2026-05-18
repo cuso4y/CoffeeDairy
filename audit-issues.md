@@ -275,6 +275,117 @@
 - **当前状态**：待处理。
 - **优先级**：🔵 suggestion · **难度**：中等
 
+### [x] U-009 店铺/商品详情页缺少图片库和商品编辑
+- **来源**：用户新反馈
+- **问题**：店铺详情页无法编辑图片库和商品；商品详情页同样无法编辑图片库。
+- **涉及文件**：`src/prototype/CoffeeAppPrototype.tsx`
+- **当前状态**：✅ 已修复。
+- **版本**：`U-009-v1`：商品区/图片库加「管理」「添加」「查看全部」按钮
+
+### [x] U-010 打卡时间线中店铺页和打卡详情页入口区分不清
+- **来源**：用户新反馈
+- **问题**：打卡时间线列表中点击进入店铺详情和打卡详情视觉上区分不明显。
+- **涉及文件**：`src/prototype/CoffeeAppPrototype.tsx`
+- **当前状态**：✅ 已修复（ui-ux-pro-max 审查指导）。
+- **版本**：`U-010-v1`：卡片分上下两段（查看店铺 / 查看本次打卡），分隔线，无嵌套 Pressable
+
+### [x] DE-001 访问次数改为自动计算
+- **版本**：`DE-001-v2`：ShopDetailPage 改为显示 `records.length`（基于打卡记录自动统计），编辑页无需此字段
+- **字段**：`visits`（访问次数）
+- **DetailPage**：✅ 自动计算展示
+- **EditPage**：❌ 不显示（无需编辑）
+- **建议**：已改为从打卡记录自动计算
+
+### [x] DE-002 ShopEditPage 缺 gallery 多图管理
+- **版本**：`DE-002-v1`：增加多图添加/删除组件
+- **字段**：`gallery`（店铺图库）
+- **当前状态**：✅ 已修复
+
+### [x] DE-003 ProductEditPage 缺 gallery 多图管理
+- **版本**：`DE-003-v1`：增加多图添加/删除组件
+- **字段**：`gallery`（商品图库）
+- **当前状态**：✅ 已修复
+
+### [x] DE-004 ProductDetailPage note 不同步
+- **版本**：`DE-004-v1`：DetailPage 改用 `item.note` 显示，替换硬编码文本
+- **字段**：`note`（用户评价）
+- **DetailPage**：❌ 硬编码静态文本
+- **EditPage**：✅ 有输入框并保存
+- **建议**：DetailPage 改为读取 `item.note`
+
+### [x] DE-005~DE-008 ReviewEditPage 多项编辑缺失
+- **版本**：`DE-005~008-v1`：封面本地选择、类别可点击选中、购买日期输入、星级评分控件
+- **字段**：`cover`/`category`/`date`/`ratings`
+- **当前状态**：✅ 已修复
+
+### [x] DE-009 DiaryEditPage 缺 method 编辑
+- **版本**：`DE-009-v1`：新增冲煮方式输入框
+- **字段**：`method`
+- **当前状态**：✅ 已修复
+
+### [x] HAND-v2 Diary 冲煮参数非数据驱动
+- **版本**：`HAND-v2`：新增 6 个冲煮参数输入框，DetailPage 改为读取数据
+- **当前状态**：✅ 已修复
+
+### [x] HAND-v3 日记标题不显示
+- **版本**：`HAND-v3`：DiaryDetailPage 顶部新增 `item.title` 显示
+- **当前状态**：✅ 已修复
+
+### [x] HAND-v4 ReviewDetailPage 图片硬编码 mock
+- **版本**：`HAND-v4`：只显示 `review.cover`，去掉硬编码 mock 图片
+- **当前状态**：✅ 已修复
+
+### [x] HAND-v5 器具评分键值与 mock 数据不匹配
+- **版本**：`HAND-v5`：`getRatingKeys` 内部去掉「评测」后缀再匹配；category state 初始化去后缀；保存时加回后缀
+- **当前状态**：✅ 已修复
+
+### [x] UX-012~016 触摸目标全部修复
+- **版本**：`UX-012~016-v1`：headerIcon 24→44pt, timelineCheckinSection 38→44pt, diagramTab/Node/Leaf 26-28→44pt, editImageRemove/editProductRemove 20/18→28pt
+- **当前状态**：✅ 已修复
+
+### [ ] UX-017 硬编码间距未用 `ui.spacing`
+- **文件**：全文件多处
+- **优先级**：高 · **难度**：中等
+
+### [x] UX-018 部分硬编码颜色已替换
+- **版本**：`UX-018-v1`：替换 #f7f1ea→soft, #b5885f→coffee, #e6d6c4→border, #e14b43→red, #f5ece6→soft, #f8f2eb→soft, #efb8b2→red+40
+- **当前状态**：✅ 已修复
+- **优先级**：高 · **难度**：中等
+
+### [ ] UX-019 圆角未用 `ui.radius`
+- **文件**：全文件多处
+- **优先级**：中 · **难度**：中等
+
+### [ ] UX-020 字号未用 `ui.typography`
+- **文件**：全文件多处
+- **优先级**：中 · **难度**：中等
+
+### [ ] UX-021 卡片阴影不一致
+- **文件**：`CoffeeAppPrototype.tsx` L2721
+- **优先级**：中 · **难度**：简单
+
+### [x] UX-023 AsyncStorage 错误静默忽略
+- **版本**：`UX-023-v1`：catch 添加 console.error
+- **当前状态**：✅ 已修复
+
+### [x] UX-024 ImagePicker 静默失败
+- **版本**：`UX-024-v1`：pickImageFromLibrary 增加权限检查 + console.warn
+- **当前状态**：✅ 已修复
+
+### [x] UX-022 列表页缺空状态提示
+- **版本**：`UX-022-v1`：TimelinePage/ShopListPage/DiaryListPage 增加空状态
+- **当前状态**：✅ 已修复
+- **文件**：TimelinePage / ShopListPage / DiaryListPage / ReviewListPage / GalleryPage
+- **优先级**：中 · **难度**：简单
+
+### [ ] UX-023 AsyncStorage 错误静默忽略
+- **文件**：`CoffeeAppPrototype.tsx` L89/99
+- **优先级**：中 · **难度**：简单
+
+### [ ] UX-024 ImagePicker 静默失败
+- **文件**：`CoffeeAppPrototype.tsx` L46-56
+- **优先级**：中 · **难度**：简单
+
 ### [ ] CR-012 用 `useCallback` 包装 `toggleTag`
 - **来源**：code-review
 - **问题**：`toggleTag` 作为回调传给子 Pressable，每次渲染都会重新创建。

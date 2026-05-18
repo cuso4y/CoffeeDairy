@@ -47,6 +47,11 @@ type OverlayScreen =
   | { screen: "image-preview"; images: GalleryImage[]; index: number };
 
 async function pickImageFromLibrary(): Promise<ImageSourcePropType | null> {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    console.warn("ImagePicker permission denied");
+    return null;
+  }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
     allowsEditing: false,
@@ -88,8 +93,8 @@ export function CoffeeAppPrototype() {
         if (!mounted || !raw) return;
         setData(normalizeData(JSON.parse(raw) as AppData));
       })
-      .catch(() => {
-        // Fall back to bundled mock data if persisted data is unavailable.
+      .catch((err) => {
+        console.error("Failed to load persisted data:", err);
       })
       .finally(() => {
         if (mounted) setIsHydrated(true);
@@ -102,8 +107,8 @@ export function CoffeeAppPrototype() {
 
   useEffect(() => {
     if (!isHydrated) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {
-      // Keep the UI responsive even if local persistence fails.
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((err) => {
+      console.error("Failed to persist data:", err);
     });
   }, [data, isHydrated]);
 
@@ -380,13 +385,13 @@ function renderOverlay(
     case "shop-detail":
       return <ShopDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "shop-edit", id: overlay.id })} onOpenCheckin={(id) => push({ screen: "checkin-detail", id })} onOpenProduct={(id) => push({ screen: "product-detail", id })} onAddProduct={() => push({ screen: "product-edit", shopId: overlay.id })} onOpenAll={(group) => push({ screen: "gallery-full", filter: "店铺", group })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "shop-edit":
-      return <ShopEditPage data={data} id={overlay.id} onBack={pop} onSave={(row) => { actions.saveShop(row); pop(); }} onDelete={(id) => { actions.deleteShop(id); pop(); }} />;
+      return <ShopEditPage data={data} id={overlay.id} onBack={pop} onSave={(row) => { actions.saveShop(row); pop(); }} onDelete={(id) => { actions.deleteShop(id); pop(); }} onAddProduct={(shopId) => push({ screen: "product-edit", shopId })} />;
     case "product-detail":
       return <ProductDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "product-edit", id: overlay.id })} onOpenCheckin={(id) => push({ screen: "checkin-detail", id })} onOpenAll={(group) => push({ screen: "gallery-full", filter: "商品", group })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "product-edit":
       return <ProductEditPage data={data} id={overlay.id} initialShopId={overlay.shopId} onBack={pop} onSave={(row) => { actions.saveProduct(row); pop(); }} onDelete={(id) => { actions.deleteProduct(id); pop(); }} />;
     case "review-detail":
-      return <ReviewDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "review-edit", id: overlay.id })} onOpenDiary={(id) => push({ screen: "diary-detail", id })} />;
+      return <ReviewDetailPage data={data} id={overlay.id} onBack={pop} onEdit={() => push({ screen: "review-edit", id: overlay.id })} onOpenDiary={(id) => push({ screen: "diary-detail", id })} onOpenAll={(group) => push({ screen: "gallery-full", filter: "类型", group })} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "review-edit":
       return <ReviewEditPage data={data} id={overlay.id} onBack={pop} onSave={(row) => { actions.saveReview(row); pop(); }} onDelete={(id) => { actions.deleteReview(id); pop(); }} />;
     case "diary-detail":
@@ -468,6 +473,16 @@ function TimelinePage({
     }, {});
   }, [data.checkins]);
 
+  if (Object.entries(grouped).length === 0) {
+    return (
+      <ScreenBody>
+        <View style={{ alignItems: "center", paddingVertical: 60, gap: 8 }}>
+          <Ionicons name="cafe-outline" size={36} color={ui.colors.subtext} />
+          <Text style={styles.helperText}>还没有打卡记录</Text>
+        </View>
+      </ScreenBody>
+    );
+  }
   return (
     <ScreenBody>
       {Object.entries(grouped).map(([month, items]) => (
@@ -941,7 +956,12 @@ function ShopListPage({ shops, onOpenShop }: { shops: Shop[]; onOpenShop: (id: s
         </Pressable>
       </View>
       <View style={styles.shopGrid}>
-        {sortedShops.map((shop) => (
+        {sortedShops.length === 0 ? (
+          <View style={{ width: "100%", alignItems: "center", paddingVertical: 40, gap: 8 }}>
+            <Ionicons name="storefront-outline" size={36} color={ui.colors.subtext} />
+            <Text style={styles.helperText}>暂无店铺</Text>
+          </View>
+        ) : sortedShops.map((shop) => (
           <Pressable key={shop.id} onPress={() => onOpenShop(shop.id)} style={styles.shopCard}>
             <ImageTile source={shop.cover} ratio={1.16} />
             <View style={styles.shopCardText}>
@@ -1076,16 +1096,12 @@ function ShopDetailPage({
             <Ionicons name="location-outline" size={12} color={ui.colors.subtext} />
             <Text style={styles.helperText}>{shop.address}</Text>
           </View>
-          <Text style={styles.helperText}>{`访问次数 ${shop.visits}`}</Text>
+          <Text style={styles.helperText}>{`访问次数 ${records.length}`}</Text>
         </View>
         <View style={styles.sectionBlock}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <SectionTitle>店铺商品</SectionTitle>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={onEdit}><Text style={[styles.helperText, { color: ui.colors.coffee }]}>管理</Text></Pressable>
-              <Pressable onPress={onAddProduct}><Text style={[styles.helperText, { color: ui.colors.red }]}>+ 添加</Text></Pressable>
-            </View>
-          </View>
+          <Pressable onPress={onAddProduct}>
+            <SectionTitle trailing="+ 添加商品">店铺商品</SectionTitle>
+          </Pressable>
           <View style={styles.detailStrip}>
             {items.map((item) => (
               <Pressable key={item.id} onPress={() => onOpenProduct(item.id)} style={styles.detailStripItem}>
@@ -1097,13 +1113,9 @@ function ShopDetailPage({
           </View>
         </View>
         <View style={styles.sectionBlock}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <SectionTitle>{`图片库（${shop.gallery.length}）`}</SectionTitle>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={onEdit}><Text style={[styles.helperText, { color: ui.colors.coffee }]}>管理</Text></Pressable>
-              <Pressable onPress={() => onOpenAll(shop.name)}><Text style={[styles.helperText, { color: ui.colors.red }]}>查看全部</Text></Pressable>
-            </View>
-          </View>
+          <Pressable onPress={() => onOpenAll(shop.name)}>
+            <SectionTitle trailing="查看全部">{`图片库（${shop.gallery.length}）`}</SectionTitle>
+          </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.detailStrip}>{shop.gallery.map((image, index) => (
               <Pressable key={index} onPress={() => onOpenPreview(galleryImages, index)}>
@@ -1140,18 +1152,21 @@ function ShopEditPage({
   id,
   onBack,
   onSave,
-  onDelete
+  onDelete,
+  onAddProduct
 }: {
   data: AppData;
   id?: string;
   onBack: () => void;
   onSave: (row: Shop) => void;
   onDelete: (id: string) => void;
+  onAddProduct?: (shopId: string) => void;
 }) {
   const existing = id ? data.shops.find((row) => row.id === id) : undefined;
   const [name, setName] = useState(existing?.name || "");
   const [address, setAddress] = useState(existing?.address || "");
   const [cover, setCover] = useState(existing?.cover || mockAssets.shop1);
+  const [gallery, setGallery] = useState<ImageSourcePropType[]>(existing?.gallery || []);
   const [note, setNote] = useState("空间大，座位舒服，咖啡稳定，推荐拿铁。");
   return (
     <>
@@ -1165,7 +1180,7 @@ function ShopEditPage({
         visits: existing?.visits || 0,
         cover,
         note,
-        gallery: existing?.gallery || [cover]
+        gallery
       })} />
       <ScreenBody>
         <View style={styles.sectionBlock}>
@@ -1182,6 +1197,38 @@ function ShopEditPage({
             <Text style={styles.helperText}>点击从相册选择</Text>
           </Pressable>
         </View>
+        <View style={styles.sectionBlock}>
+          <FieldLabel>店铺图库</FieldLabel>
+          <View style={styles.editImageRow}>
+            {gallery.map((image, index) => (
+              <View key={index}>
+                <ImageTile source={image} width={76} ratio={1} />
+                <Pressable style={styles.editImageRemove} onPress={() => setGallery((prev) => prev.filter((_, i) => i !== index))}>
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable style={styles.addImageTile} onPress={async () => { const img = await pickImageFromLibrary(); if (img) setGallery((prev) => [...prev, img]); }}>
+              <Ionicons name="add" size={20} color={ui.colors.subtext} />
+              <Text style={styles.helperText}>添加图片</Text>
+            </Pressable>
+          </View>
+        </View>
+        {existing ? (
+          <View style={styles.sectionBlock}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <FieldLabel>商品管理</FieldLabel>
+              <Pressable onPress={() => onAddProduct?.(existing.id)}><Text style={[styles.helperText, { color: ui.colors.red }]}>+ 新建商品</Text></Pressable>
+            </View>
+            {data.products.filter((p) => p.shopId === existing.id).map((product) => (
+              <View key={product.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 }}>
+                <ImageTile source={product.cover} width={44} ratio={1} />
+                <Text style={[styles.bodyText, { flex: 1 }]}>{product.name}</Text>
+                <Text style={styles.helperText}>{product.price}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <View style={styles.sectionBlock}>
           <FieldLabel>店铺信息</FieldLabel>
           <Input value={name} onChangeText={setName} />
@@ -1256,13 +1303,9 @@ function ProductDetailPage({
           </View>
         </View>
         <View style={styles.sectionBlock}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <SectionTitle>{`图片库（${item.gallery.length}）`}</SectionTitle>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={onEdit}><Text style={[styles.helperText, { color: ui.colors.coffee }]}>管理</Text></Pressable>
-              <Pressable onPress={() => onOpenAll(item.name)}><Text style={[styles.helperText, { color: ui.colors.red }]}>查看全部</Text></Pressable>
-            </View>
-          </View>
+          <Pressable onPress={() => onOpenAll(item.name)}>
+            <SectionTitle trailing="查看全部">{`图片库（${item.gallery.length}）`}</SectionTitle>
+          </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.detailStrip}>{item.gallery.map((image, index) => (
               <Pressable key={index} onPress={() => onOpenPreview(galleryImages, index)}>
@@ -1273,9 +1316,7 @@ function ProductDetailPage({
         </View>
         <View style={styles.sectionBlock}>
           <SectionTitle>用户评价</SectionTitle>
-          <Text style={styles.bodyText}>气味：奶香与坚果香气明显</Text>
-          <Text style={styles.bodyText}>浓度：平衡，酸度低</Text>
-          <Text style={styles.bodyText}>整体评价：日常喝很舒服</Text>
+          <Text style={styles.bodyText}>{(item as any).note || "暂无评价"}</Text>
         </View>
         <View style={styles.sectionBlock}>
           <SectionTitle>打卡记录</SectionTitle>
@@ -1319,6 +1360,7 @@ function ProductEditPage({
   const [note, setNote] = useState("香醇、顺滑，拉花漂亮！\n奶泡细腻，咖啡浓郁，很好喝。\n中规中矩，适合日常。\n甜度刚好，搭配坚果很棒。");
   const [tags, setTags] = useState<string[]>(existing?.tags || []);
   const [newTag, setNewTag] = useState("");
+  const [productGallery, setProductGallery] = useState<ImageSourcePropType[]>(existing?.gallery || []);
   const shop = data.shops.find((row) => row.id === shopId) || fallbackShop;
   const switchShop = () => {
     const index = data.shops.findIndex((row) => row.id === shopId);
@@ -1334,7 +1376,7 @@ function ProductEditPage({
         purchases: Number.parseInt(purchases, 10) || 0,
         cover,
         tags,
-        gallery: existing?.gallery || [cover]
+        gallery: productGallery
       })} />
       <ScreenBody>
         <View style={styles.sectionBlock}>
@@ -1356,6 +1398,23 @@ function ProductEditPage({
             <View style={styles.formRow}><Text style={styles.formLabel}>价格</Text><TextInput value={price} onChangeText={setPrice} style={styles.formInput} /></View>
             <View style={styles.formRow}><Text style={styles.formLabel}>所属店铺</Text><Pressable onPress={switchShop} style={styles.formSelect}><Text style={styles.formInputText}>{shop.name}</Text><Ionicons name="chevron-forward" size={16} color={ui.colors.subtext} /></Pressable></View>
             <View style={styles.formRow}><Text style={styles.formLabel}>购买次数</Text><TextInput value={purchases} onChangeText={setPurchases} style={styles.formInput} /></View>
+          </View>
+        </View>
+        <View style={styles.sectionBlock}>
+          <FieldLabel>商品图库</FieldLabel>
+          <View style={styles.editImageRow}>
+            {productGallery.map((image, index) => (
+              <View key={index}>
+                <ImageTile source={image} width={76} ratio={1} />
+                <Pressable style={styles.editImageRemove} onPress={() => setProductGallery((prev) => prev.filter((_, i) => i !== index))}>
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable style={styles.addImageTile} onPress={async () => { const img = await pickImageFromLibrary(); if (img) setProductGallery((prev) => [...prev, img]); }}>
+              <Ionicons name="add" size={20} color={ui.colors.subtext} />
+              <Text style={styles.helperText}>添加图片</Text>
+            </Pressable>
           </View>
         </View>
         <View style={styles.sectionBlock}>
@@ -1391,32 +1450,50 @@ function ProductEditPage({
 }
 
 function ReviewListPage({ reviews, onOpenReview }: { reviews: Review[]; onOpenReview: (id: string) => void }) {
-  const categories = reviewCategories.map((category) => ({
-    ...category,
-    count: reviews.filter((review) => review.category === category.label).length || category.count
-  }));
+  const [filterCategory, setFilterCategory] = useState<string>("全部");
+  const categories = ["全部", ...new Set(reviews.map((r) => r.category.replace("评测", "")))];
+  const filtered = filterCategory === "全部" ? reviews : reviews.filter((r) => r.category.replace("评测", "") === filterCategory);
 
   return (
     <ScreenBody>
-      {categories.map((row) => (
-        <Pressable key={row.id} onPress={() => onOpenReview(reviews.find((review) => review.category === row.label)?.id || `category:${row.label}`)} style={styles.categoryRow}>
-          <View style={styles.categoryLead}>
-            <Ionicons name="bag-handle-outline" size={16} color={ui.colors.coffee} />
-            <Text style={styles.bodyStrong}>{row.label}</Text>
-          </View>
-          <View style={styles.categoryLead}>
-            <Text style={styles.bodyText}>{row.count}</Text>
-            <Ionicons name="chevron-forward" size={14} color={ui.colors.subtext} />
-          </View>
-        </Pressable>
-      ))}
+      {/* 分类筛选 */}
+      <View style={styles.chipRow}>
+        {categories.map((cat) => (
+          <Pressable key={cat} onPress={() => setFilterCategory(cat)} style={[styles.selectionChip, filterCategory === cat && styles.selectionChipActive]}>
+            <Text style={styles.helperText}>{cat}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {/* 评测网格 */}
+      <View style={styles.shopGrid}>
+        {filtered.map((review) => (
+          <Pressable key={review.id} onPress={() => onOpenReview(review.id)} style={styles.shopCard}>
+            <ImageTile source={review.cover} ratio={1.16} />
+            <View style={styles.shopCardText}>
+              <Text style={styles.shopCardTitle} numberOfLines={1}>{review.name}</Text>
+              <Text style={styles.shopCardMeta} numberOfLines={1}>{review.brand}</Text>
+              <Text style={styles.shopCardMeta}>{review.category.replace("评测", "")}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
     </ScreenBody>
   );
 }
 
-function ReviewDetailPage({ data, id, onBack, onEdit, onOpenDiary }: { data: AppData; id: string; onBack: () => void; onEdit: () => void; onOpenDiary: (id: string) => void }) {
+function ReviewDetailPage({ data, id, onBack, onEdit, onOpenDiary, onOpenAll, onOpenPreview }: { data: AppData; id: string; onBack: () => void; onEdit: () => void; onOpenDiary: (id: string) => void; onOpenAll?: (group: string) => void; onOpenPreview?: (images: GalleryImage[], index: number) => void }) {
   const review = data.reviews.find((row) => row.id === id) || data.reviews.find((row) => row.category === id.replace("category:", "")) || data.reviews[0];
   const relatedDiaries = data.diaries.filter((diary) => diary.gear.includes(review.name.split(" ")[0]) || diary.bean.includes(review.name.split(" ")[0])).slice(0, 2);
+  const reviewGalleryImages = [review.cover, ...((review as any).gallery || [])].filter(Boolean).map((source, index) => ({
+    id: `${review.id}-${index}`,
+    source,
+    title: review.name,
+    subtitle: review.category.replace("评测", ""),
+    group: review.name,
+    type: "评测" as const,
+    tags: [review.category.replace("评测", "")],
+    target: { screen: "review-detail", id: review.id } as OverlayScreen
+  }));
   return (
     <>
       <PageHeader title={`${review.category.replace("评测", "")}评测详情页`} left="back" onLeft={onBack} rightIcons={[{ icon: "create-outline", onPress: onEdit }]} />
@@ -1446,10 +1523,18 @@ function ReviewDetailPage({ data, id, onBack, onEdit, onOpenDiary }: { data: App
           <Text style={styles.bodyText}>{review.note}</Text>
         </Card>
         <Card style={styles.reviewCard}>
-          <SectionTitle>图片</SectionTitle>
-          <View style={styles.detailStrip}>
-            {[review.cover, mockAssets.gear1, mockAssets.coffee1, mockAssets.shop1].map((image, index) => <ImageTile key={index} source={image} width={74} ratio={1.28} />)}
-          </View>
+          <Pressable onPress={() => onOpenAll?.(review.name)}>
+            <SectionTitle trailing="查看全部">图片</SectionTitle>
+          </Pressable>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.detailStrip}>
+              {reviewGalleryImages.map((img, index) => (
+                <Pressable key={img.id} onPress={() => onOpenPreview?.(reviewGalleryImages, index)}>
+                  <ImageTile source={img.source} width={74} ratio={1.28} />
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
         </Card>
         <Card style={styles.reviewCard}>
           <SectionTitle>{`相关日记（${relatedDiaries.length || data.diaries.length}）`}</SectionTitle>
@@ -1486,9 +1571,26 @@ function ReviewEditPage({
   const review = existing || data.reviews[0];
   const [name, setName] = useState(existing?.name || "");
   const [brand, setBrand] = useState(existing?.brand || "");
+  const [category, setCategory] = useState(((existing as any)?.category || "器具").replace("评测", ""));
+  const [cover, setCover] = useState(existing?.cover || mockAssets.coffee1);
+  const [reviewGallery, setReviewGallery] = useState<ImageSourcePropType[]>((existing as any)?.gallery || []);
+  const [reviewDate, setReviewDate] = useState((existing as any)?.date || "");
   const [channel, setChannel] = useState(existing?.channel || "");
   const [price, setPrice] = useState(existing?.price || "¥");
+  const getRatingKeys = (cat: string) => {
+    const c = cat.replace("评测", "");
+    if (c === "器具") return ["外观设计", "易用程度", "清洁难度", "性价比", "推荐度"];
+    if (c === "咖啡豆") return ["香气", "甜感", "干净度", "层次", "推荐度"];
+    if (c === "咖啡液") return ["便利性", "浓度", "甜感", "性价比", "推荐度"];
+    if (c === "咖啡粉") return ["香气", "便利性", "浓度", "性价比", "推荐度"];
+    return ["风味", "性价比", "推荐度"];
+  };
+  const [ratings, setRatings] = useState<Record<string, number>>(
+    Object.fromEntries(((existing as any)?.ratings || getRatingKeys(category).map((k) => [k, 0] as [string, number])).map(([label, stars]: [string, number]) => [label, stars]))
+  );
   const [note, setNote] = useState(existing?.note || "");
+  const allCategories = [{ id: "器具", label: "器具" }, { id: "咖啡豆", label: "咖啡豆" }, { id: "咖啡液", label: "咖啡液" }, { id: "咖啡粉", label: "咖啡粉" }, { id: "成品咖啡", label: "成品咖啡" }];
+  const setRating = (key: string, val: number) => setRatings((prev) => ({ ...prev, [key]: val }));
   return (
     <>
       <PageHeader title="评测编辑页" left="取消" onLeft={onBack} rightText="保存" onRightText={() => onSave({
@@ -1496,23 +1598,81 @@ function ReviewEditPage({
         id: existing?.id || `review-${Date.now()}`,
         name: name || "新评测",
         brand,
+        category: category + "评测",
+        cover,
+        gallery: reviewGallery,
+        date: reviewDate,
         channel,
         price,
+        ratings: Object.entries(ratings).filter(([, v]) => v > 0).map(([label, stars]) => [label, stars]),
         note
-      })} />
+      } as any)} />
       <ScreenBody>
+        {/* 封面图片 — 和店铺编辑页一致 */}
+        <View style={styles.sectionBlock}>
+          <FieldLabel>封面图片</FieldLabel>
+          <Pressable style={{ alignItems: "center", gap: 8 }} onPress={async () => {
+            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (!perm.granted) return;
+            const result = await ImagePicker.launchImageLibraryAsync({ quality: 0.8 });
+            if (!result.canceled && result.assets[0]) setCover({ uri: result.assets[0].uri });
+          }}>
+            <ImageTile source={cover} width={160} ratio={1.35} />
+            <Text style={styles.helperText}>点击从相册选择</Text>
+          </Pressable>
+        </View>
+        {/* 图片图库 — 和店铺编辑页一致 */}
+        <View style={styles.sectionBlock}>
+          <FieldLabel>图片图库</FieldLabel>
+          <View style={styles.editImageRow}>
+            {reviewGallery.map((image, index) => (
+              <View key={index}>
+                <ImageTile source={image} width={76} ratio={1} />
+                <Pressable style={styles.editImageRemove} onPress={() => setReviewGallery((prev) => prev.filter((_, i) => i !== index))}>
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable style={styles.addImageTile} onPress={async () => { const img = await pickImageFromLibrary(); if (img) setReviewGallery((prev) => [...prev, img]); }}>
+              <Ionicons name="add" size={20} color={ui.colors.subtext} />
+              <Text style={styles.helperText}>添加图片</Text>
+            </Pressable>
+          </View>
+        </View>
+        {/* 基本信息 */}
         <Card>
+          <SectionTitle>基本信息</SectionTitle>
           <FieldLabel>类别</FieldLabel>
-          <View style={styles.chipRow}>{reviewCategories.map((item) => <View key={item.id} style={styles.selectionChip}><Text style={styles.helperText}>{item.label}</Text></View>)}</View>
+          <View style={styles.chipRow}>{allCategories.map((item) => (
+            <Pressable key={item.id} onPress={() => setCategory(item.id)} style={[styles.selectionChip, category === item.id && styles.selectionChipActive]}>
+              <Text style={styles.helperText}>{item.label}</Text>
+            </Pressable>
+          ))}</View>
           <FieldLabel>名称</FieldLabel>
           <Input value={name} onChangeText={setName} />
           <FieldLabel>品牌</FieldLabel>
           <Input value={brand} onChangeText={setBrand} />
+        </Card>
+        {/* 购买信息 */}
+        <Card>
+          <SectionTitle>购买信息</SectionTitle>
+          <FieldLabel>购买日期</FieldLabel>
+          <Input value={reviewDate} onChangeText={setReviewDate} />
           <FieldLabel>购买渠道</FieldLabel>
           <Input value={channel} onChangeText={setChannel} />
           <FieldLabel>价格</FieldLabel>
           <Input value={price} onChangeText={setPrice} />
-          <FieldLabel>文字评价</FieldLabel>
+        </Card>
+        {/* 评分 */}
+        <Card>
+          <SectionTitle>评分（满分 5 分）</SectionTitle>
+          {getRatingKeys(category).map((key) => (
+            <RatingBar key={key} label={key} value={ratings[key] || 0} onPress={(val) => setRating(key, val)} />
+          ))}
+        </Card>
+        {/* 文字评价 */}
+        <Card>
+          <SectionTitle>评测心得</SectionTitle>
           <Input value={note} onChangeText={setNote} multiline />
         </Card>
         {existing ? <DeleteButton label="删除评测" onPress={() => onDelete(existing.id)} /> : null}
@@ -1524,7 +1684,12 @@ function ReviewEditPage({
 function DiaryListPage({ diaries, onOpenDiary }: { diaries: Diary[]; onOpenDiary: (id: string) => void }) {
   return (
     <ScreenBody>
-      {diaries.map((item) => (
+      {diaries.length === 0 ? (
+        <View style={{ alignItems: "center", paddingVertical: 60, gap: 8 }}>
+          <Ionicons name="flask-outline" size={36} color={ui.colors.subtext} />
+          <Text style={styles.helperText}>还没有手作记录</Text>
+        </View>
+      ) : diaries.map((item) => (
         <Pressable key={item.id} onPress={() => onOpenDiary(item.id)} style={styles.diaryListRow}>
           <View style={styles.timelineTime}>
             <Text style={styles.bodyText}>{item.date.slice(5).replace("-", ".")}</Text>
@@ -1559,6 +1724,9 @@ function DiaryDetailPage({ data, id, onBack, onEdit, onOpenReview, onOpenPreview
     <>
       <PageHeader title={`${item.date} ${item.time}`} left="back" onLeft={onBack} rightIcons={[{ icon: "create-outline", onPress: onEdit }]} />
       <ScreenBody>
+        <View style={styles.sectionBlock}>
+          <Text style={styles.pageTitle}>{item.title}</Text>
+        </View>
         <Card style={styles.diaryLinkCard}>
           <Pressable onPress={() => onOpenReview(beanReview?.id || "category:咖啡豆评测")} style={styles.diaryLinkRow}>
             <View style={styles.diaryIconCircle}><Ionicons name="cafe-outline" size={22} color={ui.colors.coffee} /></View>
@@ -1578,17 +1746,17 @@ function DiaryDetailPage({ data, id, onBack, onEdit, onOpenReview, onOpenPreview
           <SectionTitle>冲煮参数</SectionTitle>
           <View style={styles.brewGrid}>
             {[
-              ["thermometer-outline", "水温", "92°C"],
-              ["resize-outline", "粉水比", "1:16"],
-              ["git-branch-outline", "粉量", "15g"],
-              ["speedometer-outline", "研磨度", "中细研磨"],
-              ["water-outline", "水量", "240ml"],
-              ["time-outline", "萃取时间", "2:30"]
-            ].map(([icon, label, value]) => (
+              ["thermometer-outline", "水温", (item as any).waterTemp],
+              ["resize-outline", "粉水比", (item as any).brewRatio],
+              ["git-branch-outline", "粉量", (item as any).dose],
+              ["speedometer-outline", "研磨度", (item as any).grind],
+              ["water-outline", "水量", (item as any).waterVolume],
+              ["time-outline", "萃取时间", (item as any).extractionTime]
+            ].filter(([, , v]) => v).map(([icon, label, value]) => (
               <View key={label} style={styles.brewCell}>
                 <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={16} color={ui.colors.coffee} />
                 <Text style={styles.helperText}>{label}</Text>
-                <Text style={styles.bodyStrong}>{value}</Text>
+                <Text style={styles.bodyStrong}>{value as string}</Text>
               </View>
             ))}
           </View>
@@ -1628,6 +1796,14 @@ function DiaryEditPage({
   const [dateTime, setDateTime] = useState(existing ? `${existing.date} ${existing.time}` : "2026-05-20 10:30");
   const [bean, setBean] = useState(existing?.bean || "");
   const [gear, setGear] = useState(existing?.gear || "");
+  const [method, setMethod] = useState((existing as any)?.method || "");
+  const [showReviewPicker, setShowReviewPicker] = useState<"bean" | "gear" | null>(null);
+  const [waterTemp, setWaterTemp] = useState((existing as any)?.waterTemp || "");
+  const [brewRatio, setBrewRatio] = useState((existing as any)?.brewRatio || "");
+  const [dose, setDose] = useState((existing as any)?.dose || "");
+  const [grind, setGrind] = useState((existing as any)?.grind || "");
+  const [waterVolume, setWaterVolume] = useState((existing as any)?.waterVolume || "");
+  const [extractionTime, setExtractionTime] = useState((existing as any)?.extractionTime || "");
   const [note, setNote] = useState(existing?.note || "");
   const [gallery, setGallery] = useState(existing?.gallery || [mockAssets.coffee1]);
   const [date, time] = dateTime.split(" ");
@@ -1641,38 +1817,97 @@ function DiaryEditPage({
         title: bean || "手作记录",
         bean,
         gear,
+        method,
+        waterTemp,
+        brewRatio,
+        dose,
+        grind,
+        waterVolume,
+        extractionTime,
         gallery,
         note
-      })} />
+      } as any)} />
       <ScreenBody>
-        <Card>
+        <View style={styles.sectionBlock}>
           <FieldLabel>冲煮时间</FieldLabel>
           <Input value={dateTime} onChangeText={setDateTime} />
+        </View>
+        <View style={styles.sectionBlock}>
           <FieldLabel>关联评测</FieldLabel>
-          <View style={styles.chipRow}>
-            <View style={styles.selectionChip}><Text style={styles.helperText}>{bean || "咖啡豆"}</Text></View>
-            <View style={styles.selectionChip}><Text style={styles.helperText}>{gear || "器具"}</Text></View>
-          </View>
-          <FieldLabel>咖啡豆</FieldLabel>
-          <Input value={bean} onChangeText={setBean} />
-          <FieldLabel>器具</FieldLabel>
-          <Input value={gear} onChangeText={setGear} />
+          <SelectInput value={bean || "未选择"} onPress={() => setShowReviewPicker("bean")} />
+          <View style={{ height: 6 }} />
+          <SelectInput value={gear || "未选择"} onPress={() => setShowReviewPicker("gear")} />
+        </View>
+        <View style={styles.sectionBlock}>
+          <FieldLabel>冲煮方式</FieldLabel>
+          <Input value={method} onChangeText={setMethod} />
+          <FieldLabel>冲煮参数</FieldLabel>
+          {[
+            ["水温", waterTemp, setWaterTemp, "如 92°C"],
+            ["粉水比", brewRatio, setBrewRatio, "如 1:16"],
+            ["粉量", dose, setDose, "如 15g"],
+            ["研磨度", grind, setGrind, "如 中细研磨"],
+            ["水量", waterVolume, setWaterVolume, "如 240ml"],
+            ["萃取时间", extractionTime, setExtractionTime, "如 2:30"]
+          ].map(([label, val, setter, placeholder]) => (
+            <View key={label as string} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={[styles.helperText, { width: 56 }]}>{label as string}</Text>
+              <TextInput value={val as string} onChangeText={setter as any} placeholder={placeholder as string} placeholderTextColor={ui.colors.subtext} style={[styles.input, { flex: 1 }]} />
+            </View>
+          ))}
+        </View>
+        <View style={styles.sectionBlock}>
           <FieldLabel>日记图片</FieldLabel>
           <View style={styles.editImageRow}>
             {gallery.map((image, index) => (
-              <Pressable key={index} onPress={() => setGallery((prev) => prev.filter((_, imageIndex) => imageIndex !== index))}>
+              <View key={index}>
                 <ImageTile source={image} width={76} ratio={1} />
-              </Pressable>
+                <Pressable style={styles.editImageRemove} onPress={() => setGallery((prev) => prev.filter((_, i) => i !== index))}>
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              </View>
             ))}
             <Pressable style={styles.addImageTile} onPress={async () => { const img = await pickImageFromLibrary(); if (img) setGallery((prev) => [...prev, img]); }}>
               <Ionicons name="add" size={20} color={ui.colors.subtext} />
+              <Text style={styles.helperText}>添加图片</Text>
             </Pressable>
           </View>
+        </View>
+        <View style={styles.sectionBlock}>
           <FieldLabel>手作记录</FieldLabel>
           <Input value={note} onChangeText={setNote} multiline />
-        </Card>
+        </View>
         {existing ? <DeleteButton label="删除日记" onPress={() => onDelete(existing.id)} /> : null}
       </ScreenBody>
+
+      {/* 关联评测选择弹层 */}
+      {showReviewPicker ? (
+        <Pressable style={styles.overlayBackdrop} onPress={() => setShowReviewPicker(null)}>
+          <Pressable style={styles.overlayPanel} onPress={() => {}}>
+            <Text style={styles.overlayTitle}>{showReviewPicker === "bean" ? "选择咖啡豆" : "选择器具"}</Text>
+            <Pressable style={styles.overlayRow} onPress={() => { setShowReviewPicker(null); }}>
+              <Text style={[styles.overlayRowText, { color: ui.colors.subtext }]}>不关联</Text>
+            </Pressable>
+            {data.reviews.map((r) => (
+              <Pressable
+                key={r.id}
+                style={styles.overlayRow}
+                onPress={() => {
+                  if (showReviewPicker === "bean") setBean(r.name);
+                  else setGear(r.name);
+                  setShowReviewPicker(null);
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.overlayRowText}>{r.name}</Text>
+                  <Text style={styles.helperText}>{r.category.replace("评测", "")} · {r.brand}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={ui.colors.subtext} />
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      ) : null}
     </>
   );
 }
@@ -1814,6 +2049,8 @@ function GalleryPage({
 }) {
   const [filter, setFilter] = useState<GalleryFilter>("日期");
   const [sortNewest, setSortNewest] = useState(true);
+  const [showFilterPicker, setShowFilterPicker] = useState(false);
+  const [showSortPicker, setShowSortPicker] = useState(false);
   const allImages = makeGalleryImages(data);
   const filteredImages = [...allImages].sort((a, b) => sortNewest ? b.subtitle.localeCompare(a.subtitle) : a.subtitle.localeCompare(b.subtitle));
   const grouped = filteredImages.reduce<Record<string, GalleryImage[]>>((acc, image) => {
@@ -1834,17 +2071,14 @@ function GalleryPage({
       <ScreenBody>
         <Card style={styles.galleryFilterCard}>
           <View style={styles.toolbar}>
-            <Pressable style={styles.selectBox} onPress={() => {
-              const filters: GalleryFilter[] = ["日期", "类型", "店铺", "商品", "器具", "标签"];
-              setFilter(filters[(filters.indexOf(filter) + 1) % filters.length]);
-            }}>
+            <Pressable style={styles.selectBox} onPress={() => setShowFilterPicker(true)}>
               <View style={styles.selectLabelStack}>
                 <Text style={styles.helperText}>分组方式</Text>
                 <View style={styles.inlineMeta}><Ionicons name="calendar-outline" size={14} color={ui.colors.coffee} /><Text style={styles.bodyStrong}>{filter}</Text></View>
               </View>
               <Ionicons name="chevron-down" size={15} color={ui.colors.subtext} />
             </Pressable>
-            <Pressable style={styles.selectBox} onPress={() => setSortNewest((value) => !value)}>
+            <Pressable style={styles.selectBox} onPress={() => setShowSortPicker(true)}>
               <View style={styles.selectLabelStack}>
                 <Text style={styles.helperText}>排序方式</Text>
                 <View style={styles.inlineMeta}><Ionicons name="swap-vertical-outline" size={14} color={ui.colors.coffee} /><Text style={styles.bodyStrong}>{sortNewest ? "最新优先" : "最早优先"}</Text></View>
@@ -1900,6 +2134,36 @@ function GalleryPage({
           </Card>
         )}
       </ScreenBody>
+
+      {/* 分组方式选择弹层 */}
+      {showFilterPicker ? (
+        <Pressable style={styles.overlayBackdrop} onPress={() => setShowFilterPicker(false)}>
+          <Pressable style={styles.overlayPanel} onPress={() => {}}>
+            <Text style={styles.overlayTitle}>分组方式</Text>
+            {(["日期", "类型", "店铺", "商品", "器具", "标签"] as GalleryFilter[]).map((item) => (
+              <Pressable key={item} style={[styles.overlayRow, filter === item && styles.overlayRowActive]} onPress={() => { setFilter(item); setShowFilterPicker(false); }}>
+                <Text style={[styles.overlayRowText, filter === item && styles.overlayRowTextActive]}>{item}</Text>
+                {filter === item ? <Ionicons name="checkmark" size={18} color={ui.colors.red} /> : null}
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      ) : null}
+
+      {/* 排序方式选择弹层 */}
+      {showSortPicker ? (
+        <Pressable style={styles.overlayBackdrop} onPress={() => setShowSortPicker(false)}>
+          <Pressable style={styles.overlayPanel} onPress={() => {}}>
+            <Text style={styles.overlayTitle}>排序方式</Text>
+            {[{ key: true, label: "最新优先" }, { key: false, label: "最早优先" }].map((item) => (
+              <Pressable key={item.label} style={[styles.overlayRow, sortNewest === item.key && styles.overlayRowActive]} onPress={() => { setSortNewest(item.key); setShowSortPicker(false); }}>
+                <Text style={[styles.overlayRowText, sortNewest === item.key && styles.overlayRowTextActive]}>{item.label}</Text>
+                {sortNewest === item.key ? <Ionicons name="checkmark" size={18} color={ui.colors.red} /> : null}
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      ) : null}
     </>
   );
 }
@@ -2058,14 +2322,22 @@ function InfoTableRow({ label, value, highlight, arrow }: { label: string; value
   );
 }
 
-function RatingBar({ label, value }: { label: string; value: number }) {
+function RatingBar({ label, value, onPress }: { label: string; value: number; onPress?: (value: number) => void }) {
+  const [trackWidth, setTrackWidth] = useState(0);
   return (
     <View style={styles.ratingRow}>
       <Text style={styles.bodyText}>{label}</Text>
-      <View style={styles.ratingTrack}>
-        <View style={[styles.ratingFill, { width: `${Math.min(value / 5, 1) * 100}%` }]} />
-      </View>
-      <Text style={styles.ratingValue}>{value.toFixed(1)}</Text>
+      <Pressable
+        onPress={onPress ? (e) => {
+          const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / (trackWidth || 1)));
+          onPress(Math.round(ratio * 5));
+        } : undefined}
+        style={styles.ratingTrack}
+        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+      >
+        <View style={[styles.ratingFill, { width: `${Math.min((value || 0) / 5, 1) * 100}%` }]} />
+      </Pressable>
+      <Text style={styles.ratingValue}>{value ? `${value.toFixed(1)}` : "未评分"}</Text>
     </View>
   );
 }
@@ -2171,14 +2443,14 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: "#b5885f",
+    borderColor: ui.colors.coffee,
     backgroundColor: ui.colors.card
   },
   timelineAxisLine: {
     width: 1,
     flex: 1,
     marginTop: 6,
-    backgroundColor: "#e6d6c4"
+    backgroundColor: ui.colors.border
   },
   timelineCard: {
     flex: 1,
@@ -2192,11 +2464,11 @@ const styles = StyleSheet.create({
     padding: 10
   },
   timelineCheckinSection: {
-    minHeight: 38,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingVertical: 8
+    paddingVertical: 10
   },
   timelineDivider: {
     height: 1,
@@ -2299,7 +2571,7 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   selectionChipActive: {
-    backgroundColor: "#f5ece6"
+    backgroundColor: ui.colors.soft
   },
   optionBar: {
     minHeight: 36,
@@ -2319,9 +2591,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 2,
     right: 2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "rgba(23, 20, 18, 0.65)",
     alignItems: "center",
     justifyContent: "center"
@@ -2344,7 +2616,7 @@ const styles = StyleSheet.create({
   editImageTagChip: {
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 5,
+    borderRadius: 6,
     backgroundColor: ui.colors.soft
   },
   editImageTagChipActive: {
@@ -2619,7 +2891,7 @@ const styles = StyleSheet.create({
   ratingFill: {
     height: "100%",
     borderRadius: 999,
-    backgroundColor: "#e14b43"
+    backgroundColor: ui.colors.red
   },
   ratingValue: {
     width: 28,
@@ -2649,7 +2921,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#f8f2eb",
+    backgroundColor: ui.colors.soft,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -2883,7 +3155,7 @@ const styles = StyleSheet.create({
   },
   diagramTab: {
     minWidth: 58,
-    minHeight: 26,
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: ui.colors.border,
@@ -2903,7 +3175,7 @@ const styles = StyleSheet.create({
   },
   diagramNode: {
     minWidth: 56,
-    minHeight: 28,
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: ui.colors.border,
@@ -2914,7 +3186,7 @@ const styles = StyleSheet.create({
   },
   diagramLeaf: {
     minWidth: 64,
-    minHeight: 28,
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: ui.colors.border,
@@ -2948,9 +3220,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: ui.radius.input,
     borderWidth: 1,
     borderColor: ui.colors.border,
     backgroundColor: ui.colors.card
@@ -2964,9 +3236,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 2,
     right: 2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "rgba(23, 20, 18, 0.6)",
     alignItems: "center",
     justifyContent: "center"
