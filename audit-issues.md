@@ -378,13 +378,25 @@
 - **文件**：TimelinePage / ShopListPage / DiaryListPage / ReviewListPage / GalleryPage
 - **优先级**：中 · **难度**：简单
 
-### [ ] UX-023 AsyncStorage 错误静默忽略
-- **文件**：`CoffeeAppPrototype.tsx` L89/99
-- **优先级**：中 · **难度**：简单
+### [x] UX-023 AsyncStorage 错误静默忽略
+- **版本**：`UX-023-v1`：catch 添加 console.error
+- **当前状态**：✅ 已修复
 
-### [ ] UX-024 ImagePicker 静默失败
-- **文件**：`CoffeeAppPrototype.tsx` L46-56
-- **优先级**：中 · **难度**：简单
+### [x] UX-024 ImagePicker 静默失败
+- **版本**：`UX-024-v1`：pickImageFromLibrary 增加权限检查 + console.warn
+- **当前状态**：✅ 已修复
+
+### [x] ANDROID-001 Android 返回键直接退出应用
+- **版本**：`ANDROID-001-v1`：BackHandler 监听硬件返回键，有 overlay 时 pop 栈顶
+- **当前状态**：✅ 已修复
+
+### [x] CALENDAR-001 选中日期圆形徽标变方
+- **版本**：`CALENDAR-001-v1`：calendarDayWrap 改为固定 30×30 + borderRadius 15
+- **当前状态**：✅ 已修复
+
+### [x] GALLERY-001 图库图片无法从来源删除
+- **版本**：`GALLERY-001-v1`：ImagePreviewPage 新增 onDeleteImage 回调，从对应实体删除图片
+- **当前状态**：✅ 已修复
 
 ### [ ] CR-012 用 `useCallback` 包装 `toggleTag`
 - **来源**：code-review

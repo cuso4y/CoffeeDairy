@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
-import { ImageSourcePropType, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, ImageSourcePropType, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { AppShell, BottomNav, Card, DeleteButton, FloatingAddMenu, ImageTile, PageHeader, TopTabs } from "./components";
 import { checkins as initialCheckins, diaries as initialDiaries, mockAssets, products as initialProducts, reviewCategories, reviews as initialReviews, shops as initialShops } from "./mockData";
@@ -111,6 +111,19 @@ export function CoffeeAppPrototype() {
       console.error("Failed to persist data:", err);
     });
   }, [data, isHydrated]);
+
+  // Android 硬件返回键 → 弹出 overlay，不退出应用
+  useEffect(() => {
+    const onBack = () => {
+      if (overlayStack.length > 0) {
+        pop();
+        return true; // 拦截返回事件
+      }
+      return false; // 无 overlay 时退出应用
+    };
+    const subscription = BackHandler.addEventListener("hardwareBackPress", onBack);
+    return () => subscription.remove();
+  }, [overlayStack.length]);
 
   const push = (screen: OverlayScreen) => setOverlayStack((prev) => [...prev, screen]);
   const pop = () => setOverlayStack((prev) => prev.slice(0, -1));
@@ -401,7 +414,25 @@ function renderOverlay(
     case "gallery-full":
       return <GalleryFullPage data={data} filter={overlay.filter} group={overlay.group} onBack={pop} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
     case "image-preview":
-      return <ImagePreviewPage images={overlay.images} index={overlay.index} onBack={pop} onOpenTarget={(target) => push(target)} />;
+      return <ImagePreviewPage images={overlay.images} index={overlay.index} onBack={pop} onOpenTarget={(target) => push(target)} onDeleteImage={(imageId) => {
+        const img = overlay.images.find((i) => i.id === imageId);
+        if (!img) return;
+        const target = img.target;
+        const path = (img.source as any)?.uri || "";
+        if (target?.screen === "shop-detail") {
+          const shop = data.shops.find((s) => s.id === target.id);
+          if (shop) actions.saveShop({ ...shop, gallery: shop.gallery.filter((g) => g !== img.source) });
+        } else if (target?.screen === "checkin-detail") {
+          const checkin = data.checkins.find((c) => c.id === target.id);
+          if (checkin) actions.saveCheckin({ ...checkin, gallery: checkin.gallery.filter((i) => i !== img.source) });
+        } else if (target?.screen === "product-detail") {
+          const product = data.products.find((p) => p.id === target.id);
+          if (product) actions.saveProduct({ ...product, gallery: product.gallery.filter((g) => g !== img.source) });
+        } else if (target?.screen === "diary-detail") {
+          const diary = data.diaries.find((d) => d.id === target.id);
+          if (diary) actions.saveDiary({ ...diary, gallery: diary.gallery.filter((g) => g !== img.source) });
+        }
+      }} />;
     default:
       return null;
   }
@@ -2194,11 +2225,18 @@ function GalleryFullPage({
       <PageHeader title={group || "全部图片"} left="back" onLeft={onBack} />
       <ScreenBody>
         <View style={styles.galleryGridWrap}>
-          {images.map((image, index) => (
-            <Pressable key={image.id} onPress={() => onOpenPreview(images, index)} style={styles.galleryTile}>
-              <ImageTile source={image.source} width={104} ratio={1} />
+          {images.length === 0 ? (
+            <View style={{ alignItems: "center", paddingVertical: 60, gap: 8 }}>
+              <Ionicons name="images-outline" size={36} color={ui.colors.subtext} />
+              <Text style={styles.helperText}>暂无匹配图片</Text>
+            </View>
+          ) : images.map((image, index) => (
+            <View key={image.id} style={styles.galleryTile}>
+              <Pressable onPress={() => onOpenPreview(images, index)}>
+                <ImageTile source={image.source} width={104} ratio={1} />
+              </Pressable>
               {image.tags.length ? <View style={styles.galleryBadge}><Ionicons name="pricetag-outline" size={10} color={ui.colors.red} /></View> : null}
-            </Pressable>
+            </View>
           ))}
         </View>
       </ScreenBody>
@@ -2210,12 +2248,14 @@ function ImagePreviewPage({
   images,
   index,
   onBack,
-  onOpenTarget
+  onOpenTarget,
+  onDeleteImage
 }: {
   images: GalleryImage[];
   index: number;
   onBack: () => void;
   onOpenTarget: (target: OverlayScreen) => void;
+  onDeleteImage?: (imageId: string) => void;
 }) {
   const [currentIndex, setCurrentIndex] = useState(index);
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
@@ -2239,6 +2279,7 @@ function ImagePreviewPage({
 
   const removeImageFromPreview = () => {
     if (!image) return;
+    onDeleteImage?.(image.id);
     setHiddenIds((prev) => [...prev, image.id]);
     setCurrentIndex((value) => Math.max(0, Math.min(value, visibleImages.length - 2)));
   };
@@ -2282,7 +2323,7 @@ function ImagePreviewPage({
             <Pressable style={styles.optionBar} onPress={() => setCurrentIndex((value) => Math.max(0, value - 1))}><Text style={styles.helperText}>上一张</Text></Pressable>
             <Pressable style={styles.optionBar} onPress={() => setCurrentIndex((value) => Math.min(visibleImages.length - 1, value + 1))}><Text style={styles.helperText}>下一张</Text></Pressable>
           </View>
-          <DeleteButton label="移出当前预览" onPress={removeImageFromPreview} />
+          <DeleteButton label="删除这张图片" onPress={removeImageFromPreview} />
         </Card>
       </ScreenBody>
     </>
@@ -3010,9 +3051,9 @@ const styles = StyleSheet.create({
     borderColor: ui.colors.coffee
   },
   calendarDayWrap: {
-    minWidth: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center"
   },

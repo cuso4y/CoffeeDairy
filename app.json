@@ -16,10 +16,18 @@
       "bundleIdentifier": "com.coffeemaps.app"
     },
     "android": {
-      "package": "com.coffeemaps.app"
+      "package": "com.coffeemaps.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-image-picker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bcc5e4d2-2649-40f0-a10d-f7b021a2dfdd"
+      }
+    }
   }
 }
