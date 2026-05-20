@@ -398,6 +398,21 @@
 - **版本**：`GALLERY-001-v1`：ImagePreviewPage 新增 onDeleteImage 回调，从对应实体删除图片
 - **当前状态**：✅ 已修复
 
+### [x] GALLERY-002 图库右上角搜索图标误导
+- **版本**：`GALLERY-002-v1`：移除搜索图标（实际为排序功能）
+- **当前状态**：✅ 已修复
+
+### [x] GALLERY-003 图库每张图右上角无用标签图案
+- **版本**：`GALLERY-003-v1`：移除 galleryBadge / galleryLabelPill 无用标签
+- **当前状态**：✅ 已修复
+
+### [x] GALLERY-004 GalleryFullPage 图库网格无删除按钮
+- **版本**：`GALLERY-004-v1`：GalleryFullPage 新增 onDeleteImage + 每图 ✕ 按钮
+
+### [x] GALLERY-005 图片预览页来源信息不清晰
+- **版本**：`GALLERY-005-v1`：图片详情卡片顶部加类型标签（咖啡店/手作/评测）+ 来源名称 + 时间
+- **版本**：`GALLERY-004-v1`：GalleryFullPage 新增 onDeleteImage + 每图 ✕ 按钮
+
 ### [ ] CR-012 用 `useCallback` 包装 `toggleTag`
 - **来源**：code-review
 - **问题**：`toggleTag` 作为回调传给子 Pressable，每次渲染都会重新创建。

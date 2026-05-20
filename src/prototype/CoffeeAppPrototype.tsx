@@ -356,16 +356,19 @@ function makeGalleryImages(data: AppData): GalleryImage[] {
     target: { screen: "diary-detail", id: diary.id } as OverlayScreen
   })));
 
-  const reviewImages = data.reviews.map((review) => ({
-    id: `review-${review.id}`,
-    source: review.cover,
-    title: review.name,
-    subtitle: review.category,
-    group: formatMonthKey(review.date.slice(0, 7)),
-    type: "评测" as const,
-    tags: [review.category.replace("评测", "")],
-    target: { screen: "review-detail", id: review.id } as OverlayScreen
-  }));
+  const reviewImages = data.reviews.flatMap((review) => {
+    const all = [review.cover, ...((review as any).gallery || [])].filter(Boolean);
+    return all.map((source, index) => ({
+      id: `review-${review.id}-${index}`,
+      source,
+      title: review.name,
+      subtitle: review.category,
+      group: formatMonthKey(review.date.slice(0, 7)),
+      type: "评测" as const,
+      tags: [review.category.replace("评测", "")],
+      target: { screen: "review-detail", id: review.id } as OverlayScreen
+    }));
+  });
 
   return [...shopImages, ...productImages, ...cafeImages, ...diaryImages, ...reviewImages];
 }
@@ -412,7 +415,25 @@ function renderOverlay(
     case "diary-edit":
       return <DiaryEditPage data={data} id={overlay.id} onBack={pop} onSave={(row) => { actions.saveDiary(row); pop(); }} onDelete={(id) => { actions.deleteDiary(id); pop(); }} />;
     case "gallery-full":
-      return <GalleryFullPage data={data} filter={overlay.filter} group={overlay.group} onBack={pop} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} />;
+      return <GalleryFullPage data={data} filter={overlay.filter} group={overlay.group} onBack={pop} onOpenPreview={(images, index) => push({ screen: "image-preview", images, index })} onDeleteImage={(imageId) => {
+        const allImages = makeGalleryImages(data);
+        const img = allImages.find((i) => i.id === imageId);
+        if (!img) return;
+        const target = img.target;
+        if (target?.screen === "shop-detail") {
+          const shop = data.shops.find((s) => s.id === target.id);
+          if (shop) actions.saveShop({ ...shop, gallery: shop.gallery.filter((g) => g !== img.source) });
+        } else if (target?.screen === "checkin-detail") {
+          const checkin = data.checkins.find((c) => c.id === target.id);
+          if (checkin) actions.saveCheckin({ ...checkin, gallery: checkin.gallery.filter((g) => g !== img.source) });
+        } else if (target?.screen === "product-detail") {
+          const product = data.products.find((p) => p.id === target.id);
+          if (product) actions.saveProduct({ ...product, gallery: product.gallery.filter((g) => g !== img.source) });
+        } else if (target?.screen === "diary-detail") {
+          const diary = data.diaries.find((d) => d.id === target.id);
+          if (diary) actions.saveDiary({ ...diary, gallery: diary.gallery.filter((g) => g !== img.source) });
+        }
+      }} />;
     case "image-preview":
       return <ImagePreviewPage images={overlay.images} index={overlay.index} onBack={pop} onOpenTarget={(target) => push(target)} onDeleteImage={(imageId) => {
         const img = overlay.images.find((i) => i.id === imageId);
@@ -2098,7 +2119,7 @@ function GalleryPage({
 
   return (
     <>
-      <PageHeader title={mode === "grouped" ? "图库" : "图库筛选关系图"} rightIcons={[{ icon: "search-outline", onPress: () => setSortNewest((value) => !value) }]} />
+      <PageHeader title={mode === "grouped" ? "图库" : "图库筛选关系图"} />
       <ScreenBody>
         <Card style={styles.galleryFilterCard}>
           <View style={styles.toolbar}>
@@ -2137,12 +2158,6 @@ function GalleryPage({
                   {items.slice(0, 9).map((item, index) => (
                     <Pressable key={item.id} onPress={() => onOpenPreview(items, index)} style={styles.galleryLargeTile}>
                       <ImageTile source={item.source} ratio={1} />
-                      {item.tags[0] ? (
-                        <View style={styles.galleryLabelPill}>
-                          <Ionicons name={item.tags[0] === "店景" ? "location-outline" : item.tags[0] === "咖啡豆" ? "leaf-outline" : "cafe-outline"} size={11} color={ui.colors.coffee} />
-                          <Text style={styles.galleryLabelText}>{item.tags[0]}</Text>
-                        </View>
-                      ) : null}
                     </Pressable>
                   ))}
                 </View>
@@ -2204,13 +2219,15 @@ function GalleryFullPage({
   filter,
   group,
   onBack,
-  onOpenPreview
+  onOpenPreview,
+  onDeleteImage
 }: {
   data: AppData;
   filter: GalleryFilter;
   group?: string;
   onBack: () => void;
   onOpenPreview: (images: GalleryImage[], index: number) => void;
+  onDeleteImage?: (imageId: string) => void;
 }) {
   const images = makeGalleryImages(data).filter((image) => {
     if (!group) return true;
@@ -2235,7 +2252,11 @@ function GalleryFullPage({
               <Pressable onPress={() => onOpenPreview(images, index)}>
                 <ImageTile source={image.source} width={104} ratio={1} />
               </Pressable>
-              {image.tags.length ? <View style={styles.galleryBadge}><Ionicons name="pricetag-outline" size={10} color={ui.colors.red} /></View> : null}
+              {onDeleteImage ? (
+                <Pressable style={styles.editImageRemove} onPress={() => onDeleteImage(image.id)}>
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              ) : null}
             </View>
           ))}
         </View>
@@ -2305,10 +2326,16 @@ function ImagePreviewPage({
           <ImageTile source={image.source} ratio={0.78} />
         </Pressable>
         <Card>
-          <Pressable onPress={() => image.target && onOpenTarget(image.target)}>
-            <Text style={styles.pageTitle}>{image.title}</Text>
-          </Pressable>
-          <Text style={styles.helperText}>{image.subtitle}</Text>
+          <View style={styles.sectionBlock}>
+            <View style={styles.inlineMeta}>
+              <Ionicons name={image.type === "咖啡店" ? "cafe-outline" : image.type === "手作" ? "flask-outline" : "bag-handle-outline"} size={16} color={ui.colors.coffee} />
+              <Text style={[styles.helperText, { color: ui.colors.coffee, fontWeight: "600" }]}>{image.type}</Text>
+            </View>
+            <Pressable onPress={() => image.target && onOpenTarget(image.target)}>
+              <Text style={styles.pageTitle}>{image.title}</Text>
+            </Pressable>
+            <Text style={styles.helperText}>{image.subtitle}</Text>
+          </View>
           <View style={styles.chipRow}>
             {tags.map((tag) => (
               <Pressable key={tag} onPress={() => removeTag(tag)} style={styles.selectionChip}>
