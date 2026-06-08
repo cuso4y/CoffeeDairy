@@ -1,160 +1,160 @@
-# CoffeeDairy v1.0 UI Match v0.1 Design
+# CoffeeDairy v1.0 UI 对齐 v0.1 设计规格
 
-Date: 2026-06-08
+日期：2026-06-08
 
-## Goal
+## 目标
 
-Bring the `v1.0` app closer to the `v0.1` visual and interaction style while preserving the mature `v1.0` architecture, data layer, navigation contracts, persistence behavior, deletion rules, and image-reference rules.
+把 `v1.0` 的视觉和交互风格向 `v0.1` 靠拢，同时保留 `v1.0` 已经成熟化的工程结构、数据层、导航参数、持久化、删除规则和图片引用规则。
 
-The first implementation round should make `v1.0` feel like `v0.1` at the app-shell and shared-component level. Page-by-page layout migration should happen in later scoped rounds.
+第一轮实现只做全局壳层和通用组件层面的统一，让打开 `v1.0` 后整体感觉更像 `v0.1`。具体页面布局后续再按页面分批迁移。
 
-## Source UI Reference
+## UI 参考来源
 
-Use `v0.1/src/prototype` as the visual reference:
+以 `v0.1/src/prototype` 作为视觉参考：
 
-- `theme.ts` for the warm off-white palette, red accent, coffee brown, soft cards, shadows, spacing, and type scale.
-- `components.tsx` for `AppShell`, floating bottom navigation, center add button, `FloatingAddMenu`, `TopTabs`, `PageHeader`, cards, image tiles, and delete button styling.
-- `CoffeeAppPrototype.tsx` for page-level layout direction, especially Cafe timeline, shop grid, detail sections, calendar, gallery, and edit forms.
+- `theme.ts`：米色背景、红色强调色、咖啡棕、柔和卡片、阴影、间距和字号。
+- `components.tsx`：`AppShell`、悬浮底部导航、中间加号按钮、`FloatingAddMenu`、`TopTabs`、`PageHeader`、卡片、图片块和删除按钮。
+- `CoffeeAppPrototype.tsx`：具体页面布局方向，尤其是 Cafe 时间线、店铺网格、详情页分区、日历、图库和编辑表单。
 
-Use `v1.0` as the product and engineering source of truth:
+以 `v1.0` 作为产品和工程准则：
 
-- Keep `React Navigation` routes and params.
-- Keep `CoffeeStore`, selectors, repository, schema, image services, and recently fixed deletion/history rules.
-- Keep `v1.0` screens split by feature and avoid restoring the `v0.1` single-file prototype structure.
+- 保留 React Navigation 的路由和参数。
+- 保留 `CoffeeStore`、selectors、repository、schema、图片服务，以及最近修好的删除店铺保留历史打卡等规则。
+- 保留 `v1.0` 按业务域拆分 screen 的结构，不恢复 `v0.1` 那种单文件原型结构。
 
-## Recommended Approach
+## 推荐方案
 
-Use a two-layer migration.
+采用“两层迁移”。
 
-First migrate the global shell and shared UI language:
+第一层先迁移全局壳层和通用 UI 语言：
 
-- Theme tokens.
-- Common components.
-- Bottom navigation.
-- Compose modal.
-- Top/header treatment.
-- Card, button, chip, image, form, and empty/loading states.
+- 主题 token。
+- 通用组件。
+- 底部导航。
+- Compose 新增弹层。
+- 顶部栏/header 风格。
+- 卡片、按钮、chip、图片、表单、空状态和加载状态。
 
-Then migrate page layouts in separate rounds:
+第二层再分页面迁移布局：
 
-1. Cafe home: timeline and shop grid.
-2. Cafe detail/edit pages: checkin, shop, product, selectors, images.
-3. Calendar.
-4. Gallery.
-5. HandMade review and diary pages.
+1. Cafe 首页：打卡时间线和店铺网格。
+2. Cafe 详情/编辑页：打卡、店铺、商品、选择器和图片区域。
+3. Calendar 日历页。
+4. Gallery 图库页。
+5. HandMade 评测和日记页。
 
-This keeps the app visually moving toward `v0.1` without destabilizing the `v1.0` data and business rules.
+这样可以让 `v1.0` 的观感逐步靠近 `v0.1`，同时不破坏 `v1.0` 已经稳定下来的数据和业务规则。
 
-## Round 1 Scope
+## 第一轮范围
 
-Round 1 is approved to change shared visual surfaces only.
+第一轮只改共享视觉层，不做大规模页面重排。
 
-### Theme
+### 主题
 
-Update `v1.0/src/theme/index.ts` to align with `v0.1/src/prototype/theme.ts`:
+更新 `v1.0/src/theme/index.ts`，对齐 `v0.1/src/prototype/theme.ts`：
 
-- Background: warm off-white.
-- Card: near-white cream.
-- Soft surface: pale beige.
-- Primary accent: deep coffee brown.
-- Danger/add accent: strong red.
-- Text: dark warm brown/black.
-- Subtext and border: warm muted browns.
-- Radius, spacing, and shadow values should match the softer `v0.1` style.
+- 背景：温暖的米白色。
+- 卡片：接近白色的奶油色。
+- 柔和底色：浅米色。
+- 主色：咖啡棕。
+- 危险/新增强调色：红色。
+- 正文：偏暖的深色。
+- 次要文字和边框：低饱和暖棕色。
+- 圆角、间距、阴影要接近 `v0.1` 的柔和风格。
 
-Keep `v1.0` token names where possible so screen code does not need broad mechanical rewrites.
+尽量保留 `v1.0` 现有 token 名称，避免为了改 UI 做大量机械重写。
 
-### Common Components
+### 通用组件
 
-Update `v1.0/src/components/common/UI.tsx` to behave like the `v0.1` shared UI while keeping `v1.0` component names:
+更新 `v1.0/src/components/common/UI.tsx`，让现有 `v1.0` 组件名字不变，但视觉表现靠近 `v0.1`：
 
-- `Screen` should retain safe-area and scroll behavior.
-- On web or wide screens, `Screen` may visually center content with a `v0.1`-like max-width canvas. On native phones it should stay full-width and avoid decorative device borders.
-- `Header` should look closer to `PageHeader`: centered title, optional left/right actions, compact height, and subtle spacing.
-- `Card`, `Section`, `TextButton`, `IconButton`, `Chip`, `ImageTile`, `EntityRow`, `Field`, `EmptyState`, and `LoadingScreen` should adopt the `v0.1` color, radius, shadow, text size, and spacing language.
-- Touch targets should remain at least 44pt where practical.
+- `Screen` 保留安全区和滚动逻辑。
+- web 或大屏上可以居中显示接近 `v0.1` 的手机画布；真机手机上保持全宽，不加奇怪的设备边框。
+- `Header` 更接近 `PageHeader`：标题居中、左右操作区、紧凑高度、轻量间距。
+- `Card`、`Section`、`TextButton`、`IconButton`、`Chip`、`ImageTile`、`EntityRow`、`Field`、`EmptyState`、`LoadingScreen` 使用 `v0.1` 的颜色、圆角、阴影、字号和间距语言。
+- 能做到的地方保持 44pt 以上触摸区域。
 
-Round 1 should not add new business behavior to these components.
+第一轮不在这些组件里新增业务行为。
 
-### Bottom Navigation
+### 底部导航
 
-Update `v1.0/src/application/RootNavigator.tsx` tab bar to match the `v0.1` floating bottom nav:
+更新 `v1.0/src/application/RootNavigator.tsx` 的 tab bar，让它接近 `v0.1` 的悬浮底栏：
 
-- Floating rounded capsule.
-- Four normal tabs split around the center add button.
-- Center red circular `+` raised above the capsule.
-- Active state uses red icon/label.
-- Inactive state uses muted subtext.
-- Keep React Navigation tabs and the existing `Compose` route.
+- 底部是悬浮圆角胶囊。
+- 四个普通 tab 分布在中间加号两侧。
+- 中间是红色圆形 `+`，视觉上高出底栏。
+- 选中状态用红色图标和文字。
+- 未选中状态用次要文字色。
+- 保留 React Navigation tabs 和现有 `Compose` 路由。
 
-The goal is visual parity with `v0.1` without replacing React Navigation.
+目标是视觉像 `v0.1`，不是把导航系统换回 `v0.1` 的手写 overlay stack。
 
-### Compose Modal
+### Compose 新增弹层
 
-Update `v1.0/src/features/compose/screens/ComposeScreen.tsx` to match the `v0.1` floating add menu:
+更新 `v1.0/src/features/compose/screens/ComposeScreen.tsx`，让它接近 `v0.1` 的新增菜单：
 
-- Semi-transparent backdrop.
-- Soft rounded panel near the bottom.
-- Two action rows/cards: `店铺打卡` and `手作记录`.
-- Icons, title, and short subtitle for each option.
-- Backdrop closes the modal.
-- Selecting an option navigates to the matching edit screen and does not leave an empty modal artifact in the return flow.
+- 半透明背景。
+- 底部附近的柔和圆角面板。
+- 两个入口：`店铺打卡` 和 `手作记录`。
+- 每个入口有图标、标题和一句短描述。
+- 点击背景关闭弹层。
+- 点击入口进入对应编辑页，并且不要在返回栈里留下空白弹层。
 
-### Preserve Existing Product Behavior
+### 必须保留的行为
 
-Round 1 must preserve:
+第一轮必须保留：
 
-- `v1.0` navigation routes and route params.
-- Current store actions and selectors.
-- AsyncStorage repository behavior.
-- Image picking and image reference behavior.
-- Delete rules, especially preserved historical checkins after shop deletion.
-- Empty/loading/error states.
+- `v1.0` 路由和 route params。
+- 当前 store actions 和 selectors。
+- AsyncStorage repository 行为。
+- 图片选择和图片引用行为。
+- 删除规则，尤其是删除店铺后历史打卡继续保留。
+- 空状态、加载状态和错误提示。
 
-## Out Of Scope For Round 1
+## 第一轮不做的事
 
-Do not fully rewrite page layouts in the first round.
+第一轮不完整重写页面布局。
 
-Specifically defer:
+明确暂缓：
 
-- Cafe timeline card structure beyond minor shared-component effects.
-- Shop list conversion to the `v0.1` grid.
-- Detail page section reordering.
-- Edit page selector/modal behavior.
-- Calendar visual redesign.
-- Gallery relationship/filter UI redesign.
-- HandMade detail/list layout redesign.
-- Data schema changes.
-- New image management behavior.
-- Replacing React Navigation with `v0.1` overlay stack.
+- Cafe 时间线卡片结构的大改。
+- 店铺列表改成 `v0.1` 的网格。
+- 详情页区块重排。
+- 编辑页选择器/弹窗行为大改。
+- Calendar 日历视觉重做。
+- Gallery 图库关系图/筛选器重做。
+- HandMade 列表和详情页布局重做。
+- 数据 schema 改动。
+- 新图片管理行为。
+- 用 `v0.1` overlay stack 替换 React Navigation。
 
-## Page Migration Plan
+## 后续页面迁移顺序
 
-After Round 1, each page group should be migrated as a separate fix round with its own audit records and validation.
+第一轮完成后，每一组页面都作为单独 fix round 处理，并按 `AGENTS.md` 记录问题和验证结果。
 
-### Cafe Home
+### Cafe 首页
 
-Match `v0.1` top segmented tabs, timeline visual hierarchy, and shop grid. Keep `v1.0` selectors and derived counts.
+对齐 `v0.1` 的顶部分段 tab、时间线视觉层级和店铺网格。保留 `v1.0` selectors 和派生统计。
 
-### Cafe Detail And Edit
+### Cafe 详情和编辑页
 
-Match `v0.1` detail block ordering and edit form feel: shop/product selectors, image areas, delete button style, and card density. Keep `v1.0` validation, snapshot names, deletion rules, and image references.
+对齐 `v0.1` 的详情分区顺序和编辑表单手感：店铺/商品选择、图片区、删除按钮样式和卡片密度。保留 `v1.0` 校验、店铺快照名、删除规则和图片引用。
 
 ### Calendar
 
-Match `v0.1` stable square date cells, selected-date treatment, record list style, and month controls. Keep `v1.0` date sorting and invalid-date fallbacks.
+对齐 `v0.1` 的稳定正方形日期格、选中日期样式、记录列表和月份控制。保留 `v1.0` 日期排序和异常日期兜底。
 
 ### Gallery
 
-Match `v0.1` filter controls, grouped image grid, full image page, and preview feel. Keep `v1.0` gallery image references and navigation targets.
+对齐 `v0.1` 的筛选控件、分组图片网格、全部图片页和图片预览体验。保留 `v1.0` 图库引用和跳转目标。
 
 ### HandMade
 
-Match `v0.1` category/list/detail density and visual treatment. Keep `v1.0` split screens, validation, and persistence.
+对齐 `v0.1` 的分类、列表、详情页密度和视觉处理。保留 `v1.0` 拆分 screen、校验和持久化。
 
-## Validation
+## 验证
 
-For each implementation round, run from `v1.0`:
+每一轮实现后，在 `v1.0` 目录运行：
 
 ```bash
 npm run lint
@@ -163,37 +163,37 @@ npm run test
 npm run check
 ```
 
-Manual verification should include:
+手动检查至少包括：
 
-- App opens to a `v0.1`-like shell.
-- Bottom nav floats and center add button opens Compose.
-- Compose backdrop closes correctly.
-- Compose options navigate to checkin/diary edit screens.
-- Existing Cafe, HandMade, Calendar, and Gallery screens still render.
-- Historical deleted-shop checkin behavior still works.
-- No new TypeScript errors.
+- App 打开后整体壳层像 `v0.1`。
+- 底部导航悬浮，中间加号能打开 Compose。
+- Compose 背景点击可关闭。
+- Compose 两个入口能进入打卡/日记编辑页。
+- Cafe、HandMade、Calendar、Gallery 仍能正常渲染。
+- 删除店铺后的历史打卡显示仍然正确。
+- 没有新的 TypeScript 错误。
 
-## Issue Recording
+## 问题记录
 
-Before implementation, any new mismatch found during the UI audit should be recorded in `docs/known-issues.md`.
+实现前，如果发现新的 UI 差异或风险，要记录到 `docs/known-issues.md`。
 
-After implementation, append a fix record to `docs/improvement-log.md` with:
+实现后，要追加修复记录到 `docs/improvement-log.md`，包括：
 
-- Issue.
-- Spec reference.
-- Root cause.
-- Fix.
-- Files changed.
-- Validation.
-- Remaining risks.
+- Issue。
+- Spec Reference。
+- Root Cause。
+- Fix。
+- Files Changed。
+- Validation。
+- Remaining Risks。
 
-## Acceptance Criteria
+## 验收标准
 
-Round 1 is complete when:
+第一轮完成时应满足：
 
-- `v1.0` visually resembles `v0.1` at the theme, shell, navigation, and common-component level.
-- The app still uses the `v1.0` architecture and mature data flow.
-- Compose and bottom navigation match the `v0.1` interaction feel.
-- The implementation passes the standard validation commands.
-- Persistent records are updated on disk.
+- `v1.0` 在主题、壳层、导航和通用组件层面明显接近 `v0.1`。
+- App 仍然使用 `v1.0` 架构和成熟数据流。
+- Compose 和底部导航的感觉接近 `v0.1`。
+- 标准验证命令通过。
+- 持久化记录文件已更新。
 
