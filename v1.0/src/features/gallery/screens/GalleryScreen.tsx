@@ -2,7 +2,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Chip, Header, ImageTile, Screen, Section, TextButton } from "../../../components/common/UI";
+import { Chip, EmptyState, Header, ImageTile, Screen, Section, TextButton } from "../../../components/common/UI";
 import { useCoffee } from "../../../store/CoffeeStore";
 import { groupGallery, makeGalleryImages } from "../../../store/selectors";
 import { GalleryFilter } from "../../../types/coffee";
@@ -29,11 +29,15 @@ export function GalleryScreen() {
 
   return (
     <Screen>
-      <Header title="图库" subtitle={`${images.length} 张图片，被店铺、商品、打卡、评测和日记引用`} />
+      <Header
+        title="图库"
+        subtitle={`${images.length} 张图片，被店铺、商品、打卡、评测和日记引用`}
+        right={<TextButton onPress={() => navigation.navigate("GalleryFull", { filter })}>全部</TextButton>}
+      />
       <View style={styles.filters}>
         {filters.map((item) => <Chip key={item.key} label={item.label} selected={item.key === filter} onPress={() => setFilter(item.key)} />)}
       </View>
-      {Object.entries(groups).map(([group, items]) => (
+      {images.length ? Object.entries(groups).map(([group, items]) => (
         <Section key={group} title={group} trailing={<TextButton onPress={() => navigation.navigate("GalleryFull", { filter, group })}>全部</TextButton>}>
           <View style={styles.grid}>
             {items.slice(0, 6).map((image, index) => (
@@ -44,7 +48,7 @@ export function GalleryScreen() {
             ))}
           </View>
         </Section>
-      ))}
+      )) : <EmptyState icon="images-outline" title="还没有图片" body="店铺、商品、打卡和手作里的图片会汇总到这里。" />}
     </Screen>
   );
 }

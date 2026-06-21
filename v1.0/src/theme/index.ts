@@ -1,32 +1,39 @@
 export const ui = {
   colors: {
-    bg: "#f7f0e8",
-    card: "#fffaf4",
-    soft: "#f1e4d8",
-    border: "#e6d7c8",
-    text: "#2b211b",
-    subtext: "#8b7768",
-    coffee: "#6f4b34",
-    red: "#d65245",
+    bg: "#fbf7f1",
+    card: "#fffdf9",
+    soft: "#f5efe7",
+    border: "#eadfd3",
+    text: "#171412",
+    subtext: "#7b7168",
+    coffee: "#7b4b24",
+    red: "#c9231b",
+    redDark: "#a91813",
     green: "#47735a",
     amber: "#b77a2f",
-    shadow: "rgba(72, 46, 31, 0.14)"
+    shadow: "rgba(74, 45, 24, 0.08)",
+    shadowFloat: "rgba(74, 45, 24, 0.16)"
   },
   radius: {
     sm: 8,
-    md: 12,
-    lg: 18,
+    md: 10,
+    lg: 16,
     xl: 24
   },
   spacing: {
-    page: 18,
+    page: 16,
     section: 18,
     item: 12
   },
   typography: {
-    title: 24,
-    heading: 18,
-    body: 15,
+    title: 20,
+    heading: 15,
+    body: 14,
     helper: 12
+  },
+  size: {
+    footer: 74,
+    canvasWidth: 390,
+    canvasMinHeight: 844
   }
 };

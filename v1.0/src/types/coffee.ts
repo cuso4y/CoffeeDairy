@@ -18,6 +18,14 @@ export type ImageAsset = {
   updatedAt: string;
 };
 
+export type RecordImageRef = {
+  imageId: EntityId;
+  tags: string[];
+  linkedProductId?: EntityId;
+  linkedReviewId?: EntityId;
+  createdAt: string;
+};
+
 export type Shop = {
   id: EntityId;
   name: string;
@@ -51,8 +59,10 @@ export type Checkin = {
   date: string;
   time: string;
   shopId: EntityId;
+  shopSnapshotName: string;
   productIds: EntityId[];
   imageIds: EntityId[];
+  imageRefs: RecordImageRef[];
   note: string;
   createdAt: string;
   updatedAt: string;
@@ -64,6 +74,7 @@ export type Review = {
   brand: string;
   category: string;
   channel: string;
+  channelLink: string;
   price: string;
   date: string;
   coverImageId: EntityId;
@@ -82,8 +93,12 @@ export type Diary = {
   combo: string;
   bean: string;
   gear: string;
+  reviewIds: EntityId[];
+  beanReviewId: EntityId;
+  gearReviewId: EntityId;
   method: string;
   imageIds: EntityId[];
+  imageRefs: RecordImageRef[];
   note: string;
   createdAt: string;
   updatedAt: string;
@@ -106,6 +121,10 @@ export type GalleryImage = {
   title: string;
   subtitle: string;
   group: string;
+  dateGroup?: string;
+  shopGroup?: string;
+  productGroup?: string;
+  gearGroup?: string;
   type: "咖啡店" | "手作" | "评测";
   tags: string[];
   target: EntityTarget;

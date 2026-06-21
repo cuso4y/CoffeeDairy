@@ -1,30 +1,53 @@
 import { Ionicons } from "@expo/vector-icons";
 import { PropsWithChildren, ReactNode } from "react";
-import { Image, ImageSourcePropType, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { Image, ImageSourcePropType, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ui } from "../../theme";
 
 export function Screen({ children, scroll = true }: PropsWithChildren<{ scroll?: boolean }>) {
   const insets = useSafeAreaInsets();
+  const contentStyle = [styles.screen, Platform.OS === "web" && styles.webCanvas, { paddingTop: insets.top + 12 }];
   if (!scroll) {
-    return <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>{children}</View>;
+    return (
+      <View style={styles.flex}>
+        <View style={contentStyle}>{children}</View>
+      </View>
+    );
   }
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.flex} contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   );
 }
 
-export function Header({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+export function Header({ title, subtitle, left, right }: { title: string; subtitle?: string; left?: ReactNode; right?: ReactNode }) {
   return (
     <View style={styles.header}>
+      <View style={[styles.headerSide, styles.headerSideLeft]}>{left}</View>
       <View style={styles.headerText}>
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      {right}
+      <View style={styles.headerSide}>{right}</View>
     </View>
+  );
+}
+
+export function HeaderBackButton({ label = "返回", onPress }: { label?: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.headerActionButton}>
+      <Ionicons name="chevron-back" size={18} color={ui.colors.text} />
+      {label ? <Text style={styles.headerActionText}>{label}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function HeaderTextAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.headerActionButton}>
+      <Text style={styles.headerActionText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -62,9 +85,9 @@ export function IconButton({ icon, onPress, tone = "plain" }: { icon: keyof type
   );
 }
 
-export function TextButton({ children, onPress, tone = "plain" }: PropsWithChildren<{ onPress: () => void; tone?: "plain" | "danger" | "primary" }>) {
+export function TextButton({ children, disabled, onPress, tone = "plain" }: PropsWithChildren<{ disabled?: boolean; onPress: () => void; tone?: "plain" | "danger" | "primary" }>) {
   return (
-    <Pressable onPress={onPress} style={[styles.textButton, tone === "primary" && styles.primaryButton, tone === "danger" && styles.dangerButton]}>
+    <Pressable disabled={disabled} onPress={onPress} style={[styles.textButton, tone === "primary" && styles.primaryButton, tone === "danger" && styles.dangerButton, disabled && styles.disabledButton]}>
       <Text style={[styles.textButtonLabel, tone === "primary" && styles.primaryLabel, tone === "danger" && styles.dangerLabel]}>{children}</Text>
     </Pressable>
   );
@@ -146,18 +169,27 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: ui.spacing.section,
     paddingHorizontal: ui.spacing.page,
-    paddingBottom: 110,
+    paddingBottom: 118,
     backgroundColor: ui.colors.bg
   },
+  webCanvas: {
+    width: "100%",
+    maxWidth: ui.size.canvasWidth,
+    minHeight: ui.size.canvasMinHeight,
+    alignSelf: "center"
+  },
   header: {
-    minHeight: 58,
+    minHeight: 50,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
+    justifyContent: "center"
   },
-  headerText: { flex: 1, gap: 4 },
-  title: { fontSize: ui.typography.title, fontWeight: "700", color: ui.colors.text },
+  headerSide: { width: 86, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
+  headerSideLeft: { justifyContent: "flex-start" },
+  headerText: { flex: 1, gap: 4, alignItems: "center" },
+  title: { fontSize: ui.typography.title, fontWeight: "600", color: ui.colors.text, textAlign: "center" },
+  headerActionButton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
+  headerActionText: { fontSize: 13, color: ui.colors.text, fontWeight: "500" },
   subtitle: { fontSize: ui.typography.helper, lineHeight: 17, color: ui.colors.subtext },
   body: { fontSize: ui.typography.body, lineHeight: 22, color: ui.colors.text },
   card: {
@@ -165,23 +197,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ui.colors.border,
     backgroundColor: ui.colors.card,
-    padding: 14,
-    gap: 10,
+    padding: 12,
+    gap: ui.spacing.item,
     shadowColor: ui.colors.shadow,
     shadowOpacity: 1,
-    shadowRadius: 18,
+    shadowRadius: 24,
     shadowOffset: { width: 0, height: 8 },
-    elevation: 2
+    elevation: 3
   },
   section: { gap: 10 },
   sectionHeader: { minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { fontSize: ui.typography.heading, color: ui.colors.text, fontWeight: "700" },
+  sectionTitle: { fontSize: ui.typography.heading, color: ui.colors.text, fontWeight: "600" },
   empty: { minHeight: 160, alignItems: "center", justifyContent: "center" },
   emptyTitle: { fontSize: ui.typography.body, fontWeight: "700", color: ui.colors.text },
   iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -191,9 +223,9 @@ const styles = StyleSheet.create({
   iconDanger: { backgroundColor: ui.colors.red, borderColor: ui.colors.red },
   iconPrimary: { backgroundColor: ui.colors.coffee, borderColor: ui.colors.coffee },
   textButton: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
-    borderRadius: ui.radius.md,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: ui.colors.border,
     backgroundColor: ui.colors.card,
@@ -202,7 +234,8 @@ const styles = StyleSheet.create({
   },
   primaryButton: { backgroundColor: ui.colors.coffee, borderColor: ui.colors.coffee },
   dangerButton: { backgroundColor: ui.colors.red, borderColor: ui.colors.red },
-  textButtonLabel: { fontSize: 14, color: ui.colors.text, fontWeight: "700" },
+  disabledButton: { opacity: 0.45 },
+  textButtonLabel: { fontSize: 13, color: ui.colors.text, fontWeight: "600" },
   primaryLabel: { color: "#fff" },
   dangerLabel: { color: "#fff" },
   imageTileWrap: { gap: 5 },
@@ -228,7 +261,7 @@ const styles = StyleSheet.create({
     backgroundColor: ui.colors.card,
     paddingHorizontal: 12,
     color: ui.colors.text,
-    fontSize: 15
+    fontSize: ui.typography.body
   },
   textarea: { minHeight: 96, paddingTop: 12, textAlignVertical: "top" },
   chip: {
@@ -241,7 +274,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  chipSelected: { backgroundColor: ui.colors.coffee, borderColor: ui.colors.coffee },
+  chipSelected: { backgroundColor: ui.colors.red, borderColor: ui.colors.red },
   chipText: { fontSize: 13, color: ui.colors.text, fontWeight: "600" },
   chipTextSelected: { color: "#fff" },
   entityRow: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12 },

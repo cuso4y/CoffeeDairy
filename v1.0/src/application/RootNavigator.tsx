@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { BottomTabBarButtonProps, createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CoffeeHomeScreen } from "../features/coffee/screens/CoffeeHomeScreen";
 import { ShopDetailScreen } from "../features/coffee/screens/ShopDetailScreen";
 import { ProductDetailScreen } from "../features/coffee/screens/ProductDetailScreen";
@@ -36,8 +36,8 @@ export function RootNavigator() {
       <Stack.Screen name="DiaryDetail" component={DiaryDetailScreen} />
       <Stack.Screen name="GalleryFull" component={GalleryFullScreen} />
       <Stack.Screen name="ImagePreview" component={ImagePreviewScreen} />
+      <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: "transparentModal", contentStyle: { backgroundColor: "transparent" } }} />
       <Stack.Group screenOptions={{ presentation: "modal" }}>
-        <Stack.Screen name="Compose" component={ComposeScreen} />
         <Stack.Screen name="EditCheckin" component={EditCheckinScreen} />
         <Stack.Screen name="EditShop" component={EditShopScreen} />
         <Stack.Screen name="EditProduct" component={EditProductScreen} />
@@ -57,8 +57,9 @@ function MainTabs() {
         tabBarActiveTintColor: ui.colors.red,
         tabBarInactiveTintColor: ui.colors.subtext,
         tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.tabItem,
         tabBarLabelStyle: styles.tabLabel,
-        tabBarIcon: ({ color, size }) => <Ionicons name={iconForTab(route.name)} color={color} size={size} />,
+        tabBarIcon: ({ color }) => route.name === "Add" ? null : <Ionicons name={iconForTab(route.name)} color={color} size={18} />,
         tabBarButton: route.name === "Add" ? (props) => <AddButton {...props} /> : undefined
       })}
     >
@@ -102,44 +103,60 @@ function AddPlaceholder() {
 
 function AddButton(props: BottomTabBarButtonProps) {
   return (
-    <Pressable {...props} style={styles.addButton}>
-      <Ionicons name="add" size={24} color="#fff" />
-      <Text style={styles.addText}>新增</Text>
-    </Pressable>
+    <View style={styles.addSlot}>
+      <Pressable {...props} style={styles.addButton}>
+        <Ionicons name="add" size={26} color="#fff" />
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   tabBar: {
-    minHeight: 72,
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 12,
+    height: ui.size.footer,
     paddingTop: 8,
-    paddingBottom: 10,
-    borderTopWidth: 1,
-    borderTopColor: ui.colors.border,
-    backgroundColor: ui.colors.card
+    paddingBottom: 8,
+    paddingHorizontal: 6,
+    borderTopWidth: 0,
+    borderWidth: 1,
+    borderColor: ui.colors.border,
+    borderRadius: 24,
+    backgroundColor: ui.colors.card,
+    shadowColor: ui.colors.shadow,
+    shadowOpacity: 1,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4
+  },
+  tabItem: {
+    minHeight: 44
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: "600"
+    fontSize: 10,
+    fontWeight: "500",
+    paddingBottom: 2
+  },
+  addSlot: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center"
   },
   addButton: {
-    top: -18,
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    top: -20,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: ui.colors.red,
-    shadowColor: ui.colors.shadow,
+    shadowColor: ui.colors.shadowFloat,
     shadowOpacity: 1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 5
-  },
-  addText: {
-    marginTop: 1,
-    fontSize: 10,
-    color: "#fff",
-    fontWeight: "700"
   }
 });

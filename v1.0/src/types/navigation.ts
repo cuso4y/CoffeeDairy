@@ -1,4 +1,15 @@
-import { EntityId, GalleryFilter, GalleryImage } from "./coffee";
+import { EntityId, GalleryFilter, GalleryImage, RecordImageRef } from "./coffee";
+
+type CheckinDraft = {
+  id?: EntityId;
+  date: string;
+  time: string;
+  shopId: EntityId;
+  productIds: EntityId[];
+  imageIds: EntityId[];
+  imageRefs?: RecordImageRef[];
+  note: string;
+};
 
 export type RootStackParamList = {
   MainTabs: undefined;
@@ -10,9 +21,9 @@ export type RootStackParamList = {
   GalleryFull: { filter: GalleryFilter; group?: string };
   ImagePreview: { images: GalleryImage[]; index: number };
   Compose: undefined;
-  EditCheckin: { id?: EntityId };
+  EditCheckin: { id?: EntityId; draft?: CheckinDraft; createdProductId?: EntityId };
   EditShop: { id?: EntityId };
-  EditProduct: { id?: EntityId; shopId?: EntityId };
+  EditProduct: { id?: EntityId; shopId?: EntityId; returnToCheckinDraft?: CheckinDraft };
   EditReview: { id?: EntityId };
   EditDiary: { id?: EntityId };
 };

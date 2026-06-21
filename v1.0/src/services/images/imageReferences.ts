@@ -19,7 +19,7 @@ export function findImageReferences(data: CoffeeSnapshot, imageId: string): Imag
   for (const checkin of data.checkins) {
     if (checkin.imageIds.includes(imageId)) {
       const shop = data.shops.find((row) => row.id === checkin.shopId);
-      refs.push({ type: "打卡", title: shop?.name ?? "已删除店铺", subtitle: `${checkin.date} ${checkin.time}`, target: { type: "checkin", id: checkin.id } });
+      refs.push({ type: "打卡", title: shop?.name ?? (checkin.shopSnapshotName || "已删除店铺"), subtitle: `${checkin.date} ${checkin.time}`, target: { type: "checkin", id: checkin.id } });
     }
   }
 

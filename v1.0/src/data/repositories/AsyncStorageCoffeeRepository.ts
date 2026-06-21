@@ -10,7 +10,13 @@ export class AsyncStorageCoffeeRepository implements CoffeeRepository {
   async loadSnapshot(): Promise<CoffeeSnapshot> {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (!raw) return seedSnapshot;
-    return migrateSnapshot(JSON.parse(raw));
+    try {
+      return migrateSnapshot(JSON.parse(raw));
+    } catch (error) {
+      console.error("Failed to parse CoffeeDairy snapshot. Resetting local snapshot.", error);
+      await AsyncStorage.removeItem(STORAGE_KEY);
+      return seedSnapshot;
+    }
   }
 
   async saveSnapshot(snapshot: CoffeeSnapshot): Promise<void> {

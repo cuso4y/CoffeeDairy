@@ -76,8 +76,14 @@ export const seedSnapshot: CoffeeSnapshot = {
       date: "2026-05-20",
       time: "10:30",
       shopId: "mstand",
+      shopSnapshotName: "M Stand 上海静安店",
       productIds: ["latte", "oat"],
       imageIds: ["img-coffee-1", "img-shop-1", "img-coffee-2"],
+      imageRefs: [
+        { imageId: "img-coffee-1", tags: ["商品名"], linkedProductId: "latte", createdAt: now },
+        { imageId: "img-shop-1", tags: ["店景"], createdAt: now },
+        { imageId: "img-coffee-2", tags: ["商品名"], linkedProductId: "oat", createdAt: now }
+      ],
       note: "环境很好，拿铁奶香顺滑，豆子香气不错，整体很满意。",
       createdAt: now,
       updatedAt: now
@@ -87,8 +93,13 @@ export const seedSnapshot: CoffeeSnapshot = {
       date: "2026-05-18",
       time: "14:45",
       shopId: "peets",
+      shopSnapshotName: "Peet's Coffee 国金中心店",
       productIds: ["dirty"],
       imageIds: ["img-shop-3", "img-coffee-1"],
+      imageRefs: [
+        { imageId: "img-shop-3", tags: ["店景"], createdAt: now },
+        { imageId: "img-coffee-1", tags: ["商品名"], linkedProductId: "dirty", createdAt: now }
+      ],
       note: "吧台动线清晰，适合短暂停留。",
       createdAt: now,
       updatedAt: now
@@ -98,8 +109,13 @@ export const seedSnapshot: CoffeeSnapshot = {
       date: "2026-05-15",
       time: "09:20",
       shopId: "arabica",
+      shopSnapshotName: "% Arabica 外滩店",
       productIds: ["oat"],
       imageIds: ["img-shop-2", "img-coffee-2"],
+      imageRefs: [
+        { imageId: "img-shop-2", tags: ["店景"], createdAt: now },
+        { imageId: "img-coffee-2", tags: ["商品名"], linkedProductId: "oat", createdAt: now }
+      ],
       note: "早晨的外滩光线很好，店里人不多。",
       createdAt: now,
       updatedAt: now
@@ -112,6 +128,7 @@ export const seedSnapshot: CoffeeSnapshot = {
       brand: "Timemore",
       category: "器具评测",
       channel: "天猫 Timemore 官方店",
+      channelLink: "",
       price: "¥399",
       date: "2026-03-15",
       coverImageId: "img-gear-1",
@@ -127,6 +144,7 @@ export const seedSnapshot: CoffeeSnapshot = {
       brand: "日晒豆",
       category: "咖啡豆评测",
       channel: "本地烘焙店",
+      channelLink: "",
       price: "¥88",
       date: "2026-03-20",
       coverImageId: "img-coffee-2",
@@ -146,8 +164,16 @@ export const seedSnapshot: CoffeeSnapshot = {
       combo: "Timemore C3 + V60",
       bean: "埃塞俄比亚 日晒",
       gear: "Timemore C3 磨豆器",
+      reviewIds: ["ethiopia-beans", "timemore-c3"],
+      beanReviewId: "ethiopia-beans",
+      gearReviewId: "timemore-c3",
       method: "V60 手冲壶",
       imageIds: ["img-shop-1", "img-coffee-1", "img-gear-1"],
+      imageRefs: [
+        { imageId: "img-shop-1", tags: ["手冲过程"], createdAt: now },
+        { imageId: "img-coffee-1", tags: ["咖啡豆"], linkedReviewId: "ethiopia-beans", createdAt: now },
+        { imageId: "img-gear-1", tags: ["器具"], linkedReviewId: "timemore-c3", createdAt: now }
+      ],
       note: "今天的豆子香气很饱满，水果调性明显，口感干净，甜感好。",
       createdAt: now,
       updatedAt: now
@@ -160,8 +186,15 @@ export const seedSnapshot: CoffeeSnapshot = {
       combo: "Cafelat Robot + 磨杯",
       bean: "哥伦比亚 水洗",
       gear: "Robot 浓缩机",
+      reviewIds: [],
+      beanReviewId: "",
+      gearReviewId: "",
       method: "浓缩",
       imageIds: ["img-coffee-2", "img-shop-3"],
+      imageRefs: [
+        { imageId: "img-coffee-2", tags: ["成品"], createdAt: now },
+        { imageId: "img-shop-3", tags: ["手冲过程"], createdAt: now }
+      ],
       note: "口感扎实，回甘明显。",
       createdAt: now,
       updatedAt: now
