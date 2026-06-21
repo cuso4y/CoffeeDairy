@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "CoffeeDairy",
+    "slug": "coffee-dairy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f6f1ea"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coffeedairy.app"
+    },
+    "android": {
+      "package": "com.coffeedairy.app",
+      "permissions": []
+    },
+    "plugins": [],
+    "extra": {
+      "eas": {
+        "projectId": "bcc5e4d2-2649-40f0-a10d-f7b021a2dfdd"
+      }
+    }
+  }
+}

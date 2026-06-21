@@ -70,7 +70,7 @@
 ### 图片存储方案：
 - 存储策略：文件系统 + 路径引用（物理层与逻辑层分离）
 - 目录结构：
-	- app_documents/CoffeeMaps/images/originals/ — 所有原图的唯一存储位置
+	- app_documents/CoffeeDairy/images/originals/ — 所有原图的唯一存储位置
 	- 图片以文件 hash (MD5/SHA-256) 命名，如 a1b2c3d4.jpg
 - 上传与去重：
 	- 用户选择图片 → 计算文件 hash → 检查 originals/ 下是否已存在同名文件

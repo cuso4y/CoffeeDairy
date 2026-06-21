@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "CoffeeDairy",
+    "slug": "coffee-dairy",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f6f1ea"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coffeedairy.app"
+    },
+    "android": {
+      "package": "com.coffeedairy.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-image-picker"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bcc5e4d2-2649-40f0-a10d-f7b021a2dfdd"
+      }
+    }
+  }
+}

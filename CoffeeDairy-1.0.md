@@ -160,7 +160,7 @@ CoffeeDairy 1.0 应包含以下页面：
 
 图片使用文件系统加路径引用：
 
-- 原图目录为 `app_documents/CoffeeMaps/images/originals/`。
+- 原图目录为 `app_documents/CoffeeDairy/images/originals/`。
 - 用户选择图片后，先计算文件 hash。
 - 图片文件名使用 `{hash}.{ext}`。
 - 如果同 hash 文件已经存在，不重复复制，只复用原文件名。

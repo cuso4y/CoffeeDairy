@@ -1,26 +1,47 @@
-# Coffee Maps
+# CoffeeDairy
 
-基于你的 [`Coffee Maps-v0.1.md`](/Users/cuso4/Documents/Projects/CoffeeMap/codex-version/Coffee%20Maps-v0.1.md) 搭建的跨平台 React Native 项目骨架，使用 `Expo + TypeScript + React Navigation`，目标是让 iOS 和 Android 共用同一套业务代码。
+CoffeeDairy 是一个用于记录咖啡店探店、手作咖啡、日历轨迹和图片图库的 React Native / Expo 项目。
 
-## 已实现
+当前有两个工程版本：
 
-- 四个主入口：`Cafe / HandMade / Calendar / Gallery`
-- 底部中间红色 `+` 按钮与新增记录弹层
-- `Cafe` 顶部三段导航：`打卡 / 店铺 / 地图`
-- `HandMade` 顶部两段导航：`评测 / 日记`
-- 本地数据模型、示例种子数据、`AsyncStorage` 持久化
-- `Shop / Product / Checkin / Review / Diary` 的基础详情页与编辑页
-- 图片存储辅助模块 `src/lib/imageStore.ts`
+- `v0.1/`：原型版本，保留早期 UI 和交互探索。
+- `v1.0/`：按成熟化架构重写迁移的版本，作为后续主线工程。
 
-## 还预留了什么
+根目录保留产品说明、架构方案、审计记录和后续规划文档。
 
-- 图片选择后的 hash 去重和引用计数删除，已经把目录与入口函数预埋好了
-- 更完整的编辑器：动态参数键值对、图片标签编辑、地址选择器、图片大图预览
-- 更真实的 UI：目前先以结构正确、跨平台可迭代为第一目标
+## 根目录文档
+
+- `CoffeeDairy-v0.1.md`：v0.1 产品说明。
+- `CoffeeDairy-1.0.md`：1.0 产品方向。
+- `CoffeeDairy-Mature-RN-Plan.md`：React Native 工程成熟化方案。
+- `audit-issues.md`：现有问题和审计记录。
+
+## v0.1 工程
+
+`v0.1/` 内是当前 Expo / React Native App：
+
+- `App.tsx`：应用入口。
+- `src/prototype/`：当前活跃原型代码。
+- `assets/`：App 图片资源。
+- `android/`：Android 原生工程。
+- `app.json`、`eas.json`、`package.json`：Expo、EAS 和 npm 配置。
+- `archive/`：已归档的旧版结构。
+
+## v1.0 工程
+
+`v1.0/` 内是新的成熟化架构：
+
+- `src/application/`：Provider、NavigationContainer、RootNavigator。
+- `src/features/`：按业务域拆分 Coffee、Handmade、Calendar、Gallery、Compose。
+- `src/data/`：schema、seed、repository。
+- `src/store/`：全局状态、业务 action、selectors。
+- `src/services/`：图片选择和图片引用查询。
+- `src/components/common/`：通用 UI 组件。
 
 ## 启动
 
 ```bash
+cd v1.0
 npm install
 npm run start
 ```
@@ -31,12 +52,3 @@ npm run start
 npm run ios
 npm run android
 ```
-
-## 目录
-
-- `App.tsx`：应用入口
-- `src/navigation/RootNavigator.tsx`：主导航与 Modal 流
-- `src/store/AppStore.tsx`：本地状态与持久化
-- `src/types.ts`：核心数据结构
-- `src/screens/*`：页面实现
-- `src/lib/imageStore.ts`：图片存储策略入口

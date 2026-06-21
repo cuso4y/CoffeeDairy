@@ -7,56 +7,56 @@
 
 ## 已确认修复 / 架构记录
 
-> A-001 至 A-006 来自此前 `RootNavigator + src/screens/*` 版本的审计记录。该版本现已归档到 `archive/root-navigator-version/`，后续产品修复以 `src/prototype/*` 为准。
+> A-001 至 A-006 来自此前 `RootNavigator + src/screens/*` 版本的审计记录。该版本现已归档到 `v0.1/archive/root-navigator-version/`，后续产品修复以 `v0.1/src/prototype/*` 为准。
 
 ### [x] A-001 Compose 弹层返回栈
 - 来源：代码审计
 - 问题：担心 `navigation.replace("CheckinEdit")` 造成返回栈异常。
-- 涉及文件：`src/screens/ComposeScreen.tsx`
+- 涉及文件：`v0.1/src/screens/ComposeScreen.tsx`
 - 当前状态：无需修复。
 - 备注：RootStack 同级跳转行为正常。
 
 ### [x] A-002 图库分组缺少去重
 - 来源：代码审计
 - 问题：`buildGalleryGroups` 可能重复显示同一张图片。
-- 涉及文件：`src/store/selectors.ts`
+- 涉及文件：`v0.1/src/store/selectors.ts`
 - 当前状态：已修复。
 - 备注：分组前按 `image.path` 全局去重。
 
 ### [x] A-003 删除图片不清理物理文件
 - 来源：代码审计
 - 问题：删除引用后没有清理本地文件。
-- 涉及文件：`src/lib/imageStore.ts`、`src/screens/cafe/CafeDetailScreens.tsx`、`src/screens/handmade/HandmadeScreens.tsx`
+- 涉及文件：`v0.1/src/lib/imageStore.ts`、`v0.1/src/screens/cafe/CafeDetailScreens.tsx`、`v0.1/src/screens/handmade/HandmadeScreens.tsx`
 - 当前状态：已修复。
 - 备注：新增 `deleteImageFile()` 和 `isImageReferenced()`，删除回调会在无引用时尝试清理文件。
 
 ### [x] A-004 Gallery 页面标题不随分组变化
 - 来源：代码审计
 - 问题：图库标题硬编码，不能反映当前分组方式。
-- 涉及文件：`src/screens/GalleryScreen.tsx`
+- 涉及文件：`v0.1/src/screens/GalleryScreen.tsx`
 - 当前状态：已修复。
 - 备注：标题改为 `图库（按${mode}分组）`。
 
 ### [x] A-005 店铺列表三列布局窄屏折行
 - 来源：代码审计
 - 问题：店铺卡片宽度偏大，窄屏容易换行错位。
-- 涉及文件：`src/screens/cafe/CafeScreens.tsx`
+- 涉及文件：`v0.1/src/screens/cafe/CafeScreens.tsx`
 - 当前状态：已修复。
 - 备注：卡片宽度调整为 `30%`。
 
 ### [x] A-006 已删除打卡的日历降级显示
 - 来源：代码审计
 - 问题：担心日历跳转到已删除打卡时报错。
-- 涉及文件：`src/screens/CalendarScreen.tsx`、`src/screens/cafe/CafeDetailScreens.tsx`
+- 涉及文件：`v0.1/src/screens/CalendarScreen.tsx`、`v0.1/src/screens/cafe/CafeDetailScreens.tsx`
 - 当前状态：无需修复。
 - 备注：详情页会显示 `EmptyState`。
 
 ### [x] A-007 旧原型路由与正式导航并存
 - 来源：用户排查
 - 问题：仓库同时存在 `RootNavigator` 新实现和用户原始 `CoffeeAppPrototype` 实现，容易让打卡详情页出现两套实现混用。
-- 涉及文件：`App.tsx`、`src/prototype/*`、`archive/root-navigator-version/*`
+- 涉及文件：`v0.1/App.tsx`、`v0.1/src/prototype/*`、`v0.1/archive/root-navigator-version/*`
 - 当前状态：已切回用户原始版本并隔离新实现。
-- 备注：当前 active app 为 `App.tsx -> src/prototype/CoffeeAppPrototype.tsx`；新 `RootNavigator + src/screens/*` 版本已移动到 `archive/root-navigator-version/` 并从 TypeScript 检查中排除。后续修复以旧版本为准。
+- 备注：当前 active app 为 `v0.1/App.tsx -> v0.1/src/prototype/CoffeeAppPrototype.tsx`；新 `RootNavigator + src/screens/*` 版本已移动到 `v0.1/archive/root-navigator-version/` 并从 TypeScript 检查中排除。后续修复以旧版本为准。
 
 ---
 
@@ -65,21 +65,21 @@
 ### [ ] U-001 打卡详情页信息结构
 - 来源：用户反馈 1
 - 问题：打卡详情页需要明确展示打卡店铺、打卡时间、打卡商品、打卡图片、打卡评价；去掉无用链接图标；打卡图片需要“查看全部”入口。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - 当前状态：已在旧版本中修复，待用户确认。
 - 备注：旧版本打卡详情页已改为打卡店铺、打卡时间、打卡商品、打卡图片、打卡评价分块；右上角已去掉无用链接图标；打卡图片增加“查看全部”并进入 `checkin-images` 页面。
 
 ### [x] U-002 打卡编辑页选择和图片管理
 - 来源：用户反馈 2
 - 问题：店铺和商品应为选择框；图片添加来自本地相册；图片添加/删除移到查看全部页；图片删除应点右上角小叉；点击图片编辑标签；商品栏需更合乎逻辑地添加/删除。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`、`src/prototype/components.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`、`v0.1/src/prototype/components.tsx`
 - 当前状态：✅ 已完成。
 - 备注：店铺弹窗选择、商品网格卡片+从已有选择+新建、图片✕删除+弹层标签编辑（含添加/删除标签管理）。
 
 ### [x] U-003 店铺页面筛选框
 - 来源：用户反馈 3
 - 问题：店铺页面顶部筛选框应点击后进行选择，而不是假筛选或直接平铺。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`、`src/prototype/components.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`、`v0.1/src/prototype/components.tsx`
 - 当前状态：✅ 已确认。
 - 版本：
   - `U-003-v1`：地区筛选+排序改为弹窗选择，地区为级联选择（省份→城市→区域）
@@ -89,35 +89,35 @@
 ### [x] U-004 店铺详情页评价、打卡跳转提示
 - 来源：用户反馈 4
 - 问题：店铺详情页需要显示评价；打卡记录需要明确可跳转提示。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - 当前状态：✅ 已确认。
 - 版本：`U-004-v1`：新增用户评价区块，打卡记录加 chevron-forward 箭头
 
 ### [x] U-005 店铺编辑页图片选择
 - 来源：用户反馈 5
 - 问题：店铺大图应从本地图片选择。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - 当前状态：✅ 已确认。
 - 版本：`U-005-v1`：接入 expo-image-picker，点击大图从相册选择
 
 ### [x] U-006 商品详情页标签规范和打卡跳转提示
 - 来源：用户反馈 6
 - 问题：商品标签需要统一规范并可编辑；商品详情页打卡记录需要明确可跳转提示。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`、`src/prototype/mockData.ts`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`、`v0.1/src/prototype/mockData.ts`
 - 当前状态：✅ 已确认。
 - 版本：`U-006-v1`：商品标签动态显示+编辑页可管理，打卡记录加 chevron-forward 箭头
 
 ### [x] U-007 日历选中日期 UI 对齐
 - 来源：用户反馈 7
 - 问题：点击日期后不应改变格子高度，只应增加选中框。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - 当前状态：✅ 已确认修复。
 - 备注：独立圆角边框正方形格子（13%宽 + aspectRatio:1 + gap:2），选中红色圆形徽标，打卡/手作用 cafe/flask 小图标区分，固定高度标记区保证行高一致。
 
 ### [ ] U-008 全局选择/图片/分组交互统一
 - 来源：用户反馈 8
 - 问题：选择图片、图片添加删除、选择店铺、选择商品、分组等交互需要统一为选择框或明确的管理页，而不是循环遍历或平铺。
-- 涉及文件：`src/prototype/CoffeeAppPrototype.tsx`、`src/prototype/components.tsx`
+- 涉及文件：`v0.1/src/prototype/CoffeeAppPrototype.tsx`、`v0.1/src/prototype/components.tsx`
 - 当前状态：待用户确认。
 - 备注：当前代码新增通用 `SelectField`，并接入店铺筛选、图库分组/排序、商品所属店铺、打卡店铺和打卡商品选择。
 
@@ -278,14 +278,14 @@
 ### [x] U-009 店铺/商品详情页缺少图片库和商品编辑
 - **来源**：用户新反馈
 - **问题**：店铺详情页无法编辑图片库和商品；商品详情页同样无法编辑图片库。
-- **涉及文件**：`src/prototype/CoffeeAppPrototype.tsx`
+- **涉及文件**：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - **当前状态**：✅ 已修复。
 - **版本**：`U-009-v1`：商品区/图片库加「管理」「添加」「查看全部」按钮
 
 ### [x] U-010 打卡时间线中店铺页和打卡详情页入口区分不清
 - **来源**：用户新反馈
 - **问题**：打卡时间线列表中点击进入店铺详情和打卡详情视觉上区分不明显。
-- **涉及文件**：`src/prototype/CoffeeAppPrototype.tsx`
+- **涉及文件**：`v0.1/src/prototype/CoffeeAppPrototype.tsx`
 - **当前状态**：✅ 已修复（ui-ux-pro-max 审查指导）。
 - **版本**：`U-010-v1`：卡片分上下两段（查看店铺 / 查看本次打卡），分隔线，无嵌套 Pressable
 
@@ -409,7 +409,9 @@
 ### [x] GALLERY-004 GalleryFullPage 图库网格无删除按钮
 - **版本**：`GALLERY-004-v1`：GalleryFullPage 新增 onDeleteImage + 每图 ✕ 按钮
 
-### [x] GALLERY-005 图片预览页来源信息不清晰
+### [x] GALLERY-005 图片预览页展示所有来源
+- **版本**：`GALLERY-005-v1`：新增 `findImageReferences` 扫描所有实体，展示每张图片的全部关联来源
+- **当前状态**：✅ 已修复
 - **版本**：`GALLERY-005-v1`：图片详情卡片顶部加类型标签（咖啡店/手作/评测）+ 来源名称 + 时间
 - **版本**：`GALLERY-004-v1`：GalleryFullPage 新增 onDeleteImage + 每图 ✕ 按钮
 
