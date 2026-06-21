@@ -64,6 +64,10 @@ export function EditShopScreen({ navigation, route }: Props) {
       imageIds: normalizedImageIds,
       note
     });
+    if (route.params.returnToCheckinDraft) {
+      navigation.replace("EditCheckin", { draft: route.params.returnToCheckinDraft, createdShopId: shop.id });
+      return;
+    }
     navigation.replace("ShopDetail", { id: shop.id });
   }
 

@@ -2,6 +2,46 @@
 
 ---
 
+## 2026-06-22 01:50
+
+### Issue
+
+CM-061: Checkin edit could not create a missing shop or return with the draft intact.
+
+### Spec Reference
+
+`CoffeeDairy-1.0.md` 6.4.1 `/Cafe/FootPrint/Edit`; 6.4.2 新建店铺回填 and 保存后跳转打卡详情页.
+
+### Root Cause
+
+`EditCheckinScreen` only listed existing shops and only had a draft-return flow for creating products. `EditShopScreen` always replaced the current screen with shop detail after save, so a user creating a shop from an in-progress checkin would lose the checkin form context.
+
+### Fix
+
+Added `createdShopId` and `returnToCheckinDraft` navigation parameters. `EditCheckinScreen` now exposes a `新建店铺` chip that sends the current date, time, note, products, and image refs to `EditShopScreen`. When the shop is saved from that flow, `EditShopScreen` replaces back to `EditCheckin` with the new shop selected. Returning through a newly created shop clears product selections and image product links because the new shop has no existing products yet.
+
+### Files Changed
+
+- `v1.0/src/types/navigation.ts`
+- `v1.0/src/features/coffee/screens/EditCheckinScreen.tsx`
+- `v1.0/src/features/coffee/screens/EditShopScreen.tsx`
+- `docs/known-issues.md`
+- `docs/improvement-log.md`
+
+### Validation
+
+- typecheck: Passed. `npm run typecheck`
+- lint: Passed. `npm run lint`
+- test: Passed. `npm run test`
+- check: Passed. `npm run check`
+- manual: Code-path review confirmed checkin draft creation, shop save handoff, new shop selection, and product/link cleanup after returning.
+
+### Remaining Risks
+
+Switching between existing shops still clears product selections without confirmation; that separate behavior remains tracked by `CM-063`.
+
+---
+
 ## 2026-06-22 01:27
 
 ### Issue

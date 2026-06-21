@@ -4,7 +4,7 @@ type CheckinDraft = {
   id?: EntityId;
   date: string;
   time: string;
-  shopId: EntityId;
+  shopId?: EntityId;
   productIds: EntityId[];
   imageIds: EntityId[];
   imageRefs?: RecordImageRef[];
@@ -21,8 +21,8 @@ export type RootStackParamList = {
   GalleryFull: { filter: GalleryFilter; group?: string };
   ImagePreview: { images: GalleryImage[]; index: number };
   Compose: undefined;
-  EditCheckin: { id?: EntityId; draft?: CheckinDraft; createdProductId?: EntityId };
-  EditShop: { id?: EntityId };
+  EditCheckin: { id?: EntityId; draft?: CheckinDraft; createdProductId?: EntityId; createdShopId?: EntityId };
+  EditShop: { id?: EntityId; returnToCheckinDraft?: CheckinDraft };
   EditProduct: { id?: EntityId; shopId?: EntityId; returnToCheckinDraft?: CheckinDraft };
   EditReview: { id?: EntityId };
   EditDiary: { id?: EntityId };

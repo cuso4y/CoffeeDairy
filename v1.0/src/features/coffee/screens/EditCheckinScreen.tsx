@@ -18,12 +18,16 @@ export function EditCheckinScreen({ navigation, route }: Props) {
   const draft = route.params.draft;
   const [date, setDate] = useState(draft?.date ?? existing?.date ?? todayKey());
   const [time, setTime] = useState(draft?.time ?? existing?.time ?? nowTime());
-  const [shopId, setShopId] = useState(draft?.shopId ?? existing?.shopId ?? data.shops[0]?.id);
+  const [shopId, setShopId] = useState(route.params.createdShopId ?? draft?.shopId ?? existing?.shopId ?? data.shops[0]?.id);
   const [productIds, setProductIds] = useState(() => {
+    if (route.params.createdShopId) return [];
     const ids = draft?.productIds ?? existing?.productIds ?? [];
     return route.params.createdProductId && !ids.includes(route.params.createdProductId) ? [...ids, route.params.createdProductId] : ids;
   });
-  const [imageRefs, setImageRefs] = useState<RecordImageRef[]>(() => hydrateImageRefs(data.images, draft?.imageRefs ?? existing?.imageRefs, draft?.imageIds ?? existing?.imageIds ?? []));
+  const [imageRefs, setImageRefs] = useState<RecordImageRef[]>(() => {
+    const refs = hydrateImageRefs(data.images, draft?.imageRefs ?? existing?.imageRefs, draft?.imageIds ?? existing?.imageIds ?? []);
+    return route.params.createdShopId ? refs.map((ref) => ({ ...ref, linkedProductId: undefined })) : refs;
+  });
   const [note, setNote] = useState(draft?.note ?? existing?.note ?? "");
   const products = useMemo(() => productsForShop(data, shopId), [data, shopId]);
   const selectedImages = imageRefs
@@ -69,6 +73,19 @@ export function EditCheckinScreen({ navigation, route }: Props) {
 
   function removeImage(index: number) {
     setImageRefs((prev) => prev.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  function makeCheckinDraft() {
+    return {
+      id: existing?.id,
+      date,
+      time,
+      shopId,
+      productIds,
+      imageIds: imageRefs.map((ref) => ref.imageId),
+      imageRefs,
+      note
+    };
   }
 
   function save() {
@@ -117,6 +134,7 @@ export function EditCheckinScreen({ navigation, route }: Props) {
       <Section title="店铺">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {data.shops.map((shop) => <Chip key={shop.id} label={shop.name} selected={shop.id === shopId} onPress={() => { setShopId(shop.id); setProductIds([]); setImageRefs((refs) => refs.map((ref) => ({ ...ref, linkedProductId: undefined }))); }} />)}
+          <Chip label="新建店铺" onPress={() => navigation.navigate("EditShop", { returnToCheckinDraft: makeCheckinDraft() })} />
         </View>
       </Section>
       <Section title="商品">
@@ -125,7 +143,7 @@ export function EditCheckinScreen({ navigation, route }: Props) {
           {shopId ? (
             <Chip
               label="新增商品"
-              onPress={() => navigation.navigate("EditProduct", { shopId, returnToCheckinDraft: { id: existing?.id, date, time, shopId, productIds, imageIds: imageRefs.map((ref) => ref.imageId), imageRefs, note } })}
+              onPress={() => navigation.navigate("EditProduct", { shopId, returnToCheckinDraft: makeCheckinDraft() })}
             />
           ) : null}
         </View>

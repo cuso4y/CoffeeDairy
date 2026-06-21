@@ -464,7 +464,7 @@
 - Suggested Fix: Deferred by user on 2026-06-19. When the map returns, add optional coordinate fields to shops, expose them in shop edit, persist/migrate them, and replace the hidden tab with a real-state map surface or map SDK.
 - Status: Deferred; Cafe map tab hidden in `v1.0/src/features/coffee/screens/CoffeeHomeScreen.tsx`.
 
-### [ ] CM-061 Checkin edit cannot create a missing shop or return with the draft intact
+### [x] CM-061 Checkin edit cannot create a missing shop or return with the draft intact
 
 - Severity: P1
 - Source: spec-audit
@@ -473,7 +473,7 @@
 - User Impact: A core new-checkin flow loses user context whenever the shop does not already exist.
 - Files: `v1.0/src/features/coffee/screens/EditCheckinScreen.tsx`, `v1.0/src/features/coffee/screens/EditShopScreen.tsx`, `v1.0/src/types/navigation.ts`
 - Suggested Fix: Add a `新建店铺` control to the checkin editor, pass a preserved checkin draft into `EditShop`, and return to `EditCheckin` with the created shop selected.
-- Status: Backlog
+- Status: Fixed
 
 ### [x] CM-062 Manual gallery management is missing from shop, product, and review edit pages
 
